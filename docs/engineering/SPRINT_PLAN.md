@@ -6,13 +6,15 @@ Status: ⬜ todo · 🟡 in progress · ✅ done. Founder gates: G1 spec · G2 d
 ## Phase 0 — Pipeline + scaffold (week 1) 🟡
 - ✅ Foundation docs v2 (CLAUDE, DOMAIN_MODEL, PERMISSIONS, MODULE_CONTRACT, MODULE_ROADMAP,
   AGENT_PLATFORM_SPEC, SAFETY_POLICY draft, this file)
-- ⬜ `.claude/agents/` (product-spec, architect, implementer, code-reviewer, qa, safety-reviewer)
-- ⬜ `.claude/skills/` (/feature, /module, /release with G1/G2/G3 pauses)
-- ⬜ Pre-commit hook (lint+typecheck), `.github/workflows/ci.yml`
-- ⬜ pnpm monorepo: apps/web (Next.js PWA shell), services/api (NestJS), libs/{shared,hdg,ai-agents}
-- ⬜ infra/docker-compose.yml (postgres16) — ⚠ founder: install Docker Desktop (or local Postgres)
-- ⬜ Prisma spine schema from DOMAIN_MODEL v2 §1–3 + migration + seed script (demo institutions ×2)
-- **Accept:** builds green; hello web+api; `/feature` dry-run reaches G1 on a dummy spec.
+- ✅ `.claude/agents/` (product-spec, architect, implementer, code-reviewer, qa, safety-reviewer)
+- ✅ `.claude/skills/` (/feature, /module, /release with G1/G2/G3 pauses)
+- ✅ Pre-commit hook (lint+typecheck), `.github/workflows/ci.yml`
+- ✅ pnpm monorepo: apps/web (Next.js PWA shell), services/api (NestJS), libs/{shared,hdg,ai-agents}
+- ✅ infra/docker-compose.yml (postgres16) — ⚠ founder: install Docker Desktop (or local Postgres)
+- 🟡 Prisma spine schema from DOMAIN_MODEL v2 written; migration + seed script blocked on a running
+  Postgres (founder installs Docker Desktop, then `docker compose -f infra/docker-compose.yml up -d`
+  and `corepack pnpm --filter api exec prisma migrate dev --name spine`)
+- ✅ **Accept (partial):** builds green; hello web (:3000) + api (:4000/health) verified live.
 
 ## Phase 1 — Platform spine (weeks 2–4)
 - ⬜ Auth (email/password+OTP, JWT), invite flows for all 5 roles

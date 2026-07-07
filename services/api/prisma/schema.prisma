@@ -1,0 +1,392 @@
+// Sahayak spine schema — generated from docs/engineering/DOMAIN_MODEL.md v2 §1–3 + §5 (AI platform).
+// Module tables (LessonPlan, Assessment, …) land with their modules in Phase 2+.
+// Conventions: institutionId on every domain table; soft delete via deletedAt.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InstitutionType {
+  SCHOOL
+  COACHING
+  COLLEGE
+}
+
+enum Role {
+  ADMIN
+  PRINCIPAL
+  TEACHER
+  STUDENT
+  PARENT
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum GuardianRelation {
+  MOTHER
+  FATHER
+  GUARDIAN
+}
+
+enum AgentChannel {
+  TEXT
+  VOICE
+}
+
+enum ValidationStatus {
+  VALID
+  RETRIED
+  FAILED
+}
+
+model Institution {
+  id                String          @id @default(uuid())
+  name              String
+  type              InstitutionType
+  board             String?
+  city              String?
+  state             String?
+  academicYearLabel String?
+  terminology       Json?
+  settings          Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+
+  users             User[]
+  persons           Person[]
+  classGroups       ClassGroup[]
+  subjects          Subject[]
+  chapters          Chapter[]
+  terms             Term[]
+  moduleActivations ModuleActivation[]
+  developmentEvents DevelopmentEvent[]
+  observationNotes  ObservationNote[]
+  markRecords       MarkRecord[]
+  agentSessions     AgentSession[]
+  aiGenerationLogs  AiGenerationLog[]
+  dimensions        DevelopmentDimension[]
+}
+
+model ModuleActivation {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  moduleId      String
+  enabled       Boolean     @default(false)
+  config        Json?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([institutionId, moduleId])
+  @@index([institutionId])
+}
+
+model User {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  email         String
+  phone         String?
+  passwordHash  String
+  fullName      String
+  role          Role
+  status        UserStatus  @default(INVITED)
+  personId      String?     @unique // STUDENT users link 1:1 to their Person
+  person        Person?     @relation("StudentUser", fields: [personId], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  guardianships       Guardianship[]
+  teachingAssignments TeachingAssignment[]
+  classTeacherOf      ClassGroup[]         @relation("ClassTeacher")
+  observationNotes    ObservationNote[]
+  agentSessions       AgentSession[]
+  aiGenerationLogs    AiGenerationLog[]
+
+  @@unique([institutionId, email])
+  @@index([institutionId])
+}
+
+// The human, independent of login. All development data hangs off Person —
+// logins change, humans persist (lifelong-graph design).
+model Person {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  firstName     String
+  lastName      String
+  dateOfBirth   DateTime?
+  gender        String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  studentUser       User?              @relation("StudentUser")
+  studentProfile    StudentProfile?
+  guardianships     Guardianship[]
+  developmentEvents DevelopmentEvent[]
+  observationNotes  ObservationNote[]
+  markRecords       MarkRecord[]
+
+  @@index([institutionId])
+}
+
+model StudentProfile {
+  id            String      @id @default(uuid())
+  institutionId String
+  personId      String      @unique
+  person        Person      @relation(fields: [personId], references: [id])
+  admissionNo   String
+  classGroupId  String?
+  classGroup    ClassGroup? @relation(fields: [classGroupId], references: [id])
+  joinedAt      DateTime    @default(now())
+  exitedAt      DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  @@unique([institutionId, admissionNo])
+  @@index([institutionId])
+  @@index([classGroupId])
+}
+
+model Guardianship {
+  id             String           @id @default(uuid())
+  institutionId  String
+  guardianUserId String
+  guardian       User             @relation(fields: [guardianUserId], references: [id])
+  personId       String
+  person         Person           @relation(fields: [personId], references: [id])
+  relation       GuardianRelation
+  createdAt      DateTime         @default(now())
+
+  @@unique([guardianUserId, personId])
+  @@index([institutionId])
+}
+
+// School "Class 7A" / coaching "JEE-2027 Batch B" — name via terminology layer.
+model ClassGroup {
+  id             String      @id @default(uuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id])
+  grade          Int?
+  name           String
+  stream         String?
+  classTeacherId String?
+  classTeacher   User?       @relation("ClassTeacher", fields: [classTeacherId], references: [id])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  deletedAt      DateTime?
+
+  students            StudentProfile[]
+  teachingAssignments TeachingAssignment[]
+
+  @@index([institutionId])
+}
+
+model Subject {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  name          String
+  code          String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  chapters            Chapter[]
+  teachingAssignments TeachingAssignment[]
+  observationNotes    ObservationNote[]
+  markRecords         MarkRecord[]
+
+  @@index([institutionId])
+}
+
+model TeachingAssignment {
+  id            String     @id @default(uuid())
+  institutionId String
+  teacherId     String
+  teacher       User       @relation(fields: [teacherId], references: [id])
+  classGroupId  String
+  classGroup    ClassGroup @relation(fields: [classGroupId], references: [id])
+  subjectId     String
+  subject       Subject    @relation(fields: [subjectId], references: [id])
+  createdAt     DateTime   @default(now())
+
+  @@unique([teacherId, classGroupId, subjectId])
+  @@index([institutionId])
+}
+
+model Chapter {
+  id               String      @id @default(uuid())
+  institutionId    String
+  institution      Institution @relation(fields: [institutionId], references: [id])
+  subjectId        String
+  subject          Subject     @relation(fields: [subjectId], references: [id])
+  grade            Int?
+  orderIndex       Int
+  title            String
+  description      String?
+  learningOutcomes Json? // string[]
+  sourceRef        String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  deletedAt        DateTime?
+
+  @@index([institutionId, subjectId])
+}
+
+model Term {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  label         String
+  orderIndex    Int
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  markRecords MarkRecord[]
+
+  @@index([institutionId])
+}
+
+// ── Human Development Graph ────────────────────────────────────────────────
+
+model DevelopmentDimension {
+  id            String       @id @default(uuid())
+  institutionId String? // null = global seed row
+  institution   Institution? @relation(fields: [institutionId], references: [id])
+  code          String
+  name          String
+  description   String?
+  ageBands      Json?
+  createdAt     DateTime     @default(now())
+
+  @@unique([institutionId, code])
+}
+
+// Append-only. Never updated, never hard-deleted. THE core table.
+model DevelopmentEvent {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  personId      String
+  person        Person      @relation(fields: [personId], references: [id])
+  type          String
+  sourceModule  String
+  refTable      String
+  refId         String
+  dimensions    String[]
+  summary       String      @db.VarChar(200)
+  occurredAt    DateTime
+  createdAt     DateTime    @default(now())
+
+  @@index([institutionId, personId, occurredAt])
+  @@index([personId, type])
+}
+
+model ObservationNote {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  personId      String
+  person        Person      @relation(fields: [personId], references: [id])
+  teacherId     String
+  teacher       User        @relation(fields: [teacherId], references: [id])
+  subjectId     String?
+  subject       Subject?    @relation(fields: [subjectId], references: [id])
+  text          String      @db.VarChar(500)
+  tags          String[]
+  lockedAt      DateTime? // set 24h after creation; edits blocked once set
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  @@index([institutionId, personId])
+}
+
+model MarkRecord {
+  id            String      @id @default(uuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  personId      String
+  person        Person      @relation(fields: [personId], references: [id])
+  assessmentId  String? // FK lands with teacher-copilot module
+  subjectId     String
+  subject       Subject     @relation(fields: [subjectId], references: [id])
+  termId        String?
+  term          Term?       @relation(fields: [termId], references: [id])
+  label         String
+  marksObtained Decimal     @db.Decimal(6, 2)
+  marksTotal    Decimal     @db.Decimal(6, 2)
+  date          DateTime
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  @@index([institutionId, personId])
+}
+
+// ── AI platform ────────────────────────────────────────────────────────────
+
+model AgentSession {
+  id            String       @id @default(uuid())
+  institutionId String
+  institution   Institution  @relation(fields: [institutionId], references: [id])
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  agentId       String
+  channel       AgentChannel
+  startedAt     DateTime     @default(now())
+  endedAt       DateTime?
+
+  messages AgentMessage[]
+
+  @@index([institutionId, userId])
+}
+
+model AgentMessage {
+  id          String       @id @default(uuid())
+  sessionId   String
+  session     AgentSession @relation(fields: [sessionId], references: [id])
+  role        String // user | assistant | system-note
+  content     String
+  safetyFlags Json?
+  createdAt   DateTime     @default(now())
+
+  @@index([sessionId])
+}
+
+model AiGenerationLog {
+  id               String           @id @default(uuid())
+  institutionId    String
+  institution      Institution      @relation(fields: [institutionId], references: [id])
+  userId           String
+  user             User             @relation(fields: [userId], references: [id])
+  feature          String
+  promptTemplateId String
+  promptVersion    String
+  model            String
+  inputTokens      Int
+  outputTokens     Int
+  costUsd          Decimal          @db.Decimal(10, 6)
+  latencyMs        Int
+  validationStatus ValidationStatus
+  safetyStatus     String?
+  errorCode        String?
+  createdAt        DateTime         @default(now())
+
+  @@index([institutionId, createdAt])
+}

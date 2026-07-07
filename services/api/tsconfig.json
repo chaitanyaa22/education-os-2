@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "baseUrl": ".",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "paths": {
+      "@sahayak/shared": ["../../libs/shared/src"],
+      "@sahayak/hdg": ["../../libs/hdg/src"],
+      "@sahayak/ai-agents": ["../../libs/ai-agents/src"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["dist", "node_modules"]
+}

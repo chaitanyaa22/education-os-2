@@ -3,17 +3,22 @@
 # Tolerant during early scaffold: skips silently if the workspace isn't set up yet.
 
 if [ ! -f package.json ]; then exit 0; fi
-if ! command -v pnpm >/dev/null 2>&1; then
-  echo "pre-commit: pnpm not found, skipping checks (install via 'corepack enable pnpm')"
+if command -v pnpm >/dev/null 2>&1; then
+  PNPM=pnpm
+elif command -v corepack >/dev/null 2>&1; then
+  PNPM="corepack pnpm"
+else
+  echo "pre-commit: pnpm/corepack not found, skipping checks"
   exit 0
 fi
+pnpm() { $PNPM "$@"; }
 if [ ! -d node_modules ]; then
   echo "pre-commit: node_modules missing, skipping checks (run 'pnpm install')"
   exit 0
 fi
 
-echo "pre-commit: pnpm lint"
-pnpm lint || { echo "pre-commit BLOCKED: lint failed"; exit 1; }
-echo "pre-commit: pnpm typecheck"
-pnpm typecheck || { echo "pre-commit BLOCKED: typecheck failed"; exit 1; }
+echo "pre-commit: lint"
+pnpm -r --if-present lint || { echo "pre-commit BLOCKED: lint failed"; exit 1; }
+echo "pre-commit: typecheck"
+pnpm -r --if-present typecheck || { echo "pre-commit BLOCKED: typecheck failed"; exit 1; }
 exit 0
