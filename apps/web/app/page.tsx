@@ -1,6 +1,21 @@
+'use client';
+
 import { MODULE_REGISTRY } from '@sahayak/shared';
+import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 export default function Home() {
+  const { isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.push('/dashboard');
+    }
+  }, [isAuthenticated, router]);
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
       <div>
@@ -24,6 +39,21 @@ export default function Home() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="space-y-3">
+        <Link
+          href="/auth/signup"
+          className="block w-full text-center px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700"
+        >
+          Get Started
+        </Link>
+        <p className="text-center text-sm text-gray-600">
+          Have an account?{' '}
+          <Link href="/auth/login" className="text-blue-600 hover:underline">
+            Log in
+          </Link>
+        </p>
       </div>
 
       <p className="text-xs opacity-50">

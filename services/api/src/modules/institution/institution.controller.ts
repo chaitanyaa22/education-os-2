@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { InstitutionService } from './institution.service';
 import { AuthGuard, TenantGuard } from '../auth/auth.guard';
+import { RoleGuard } from '../auth/guards/role.guard';
 import { RequireRole } from '../auth/decorators/require-role.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ModuleToggleDtoSchema, StudentImportDtoSchema } from './institution.dto';
@@ -20,7 +21,7 @@ import { JwtPayload } from '@sahayak/shared';
  * Institution endpoints for admin/principal to manage settings, modules, users
  */
 @Controller('institution')
-@UseGuards(AuthGuard, TenantGuard)
+@UseGuards(AuthGuard, TenantGuard, RoleGuard)
 export class InstitutionController {
   constructor(private readonly institutionService: InstitutionService) {}
 

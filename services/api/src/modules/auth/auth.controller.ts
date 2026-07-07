@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './auth.guard';
+import { RoleGuard } from './guards/role.guard';
 import { RequireRole } from './decorators/require-role.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import {
@@ -190,7 +191,7 @@ export class AuthController {
    * Fires: USER_CREATED event
    */
   @Post('invite')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, RoleGuard)
   @RequireRole(['ADMIN', 'PRINCIPAL'])
   @HttpCode(200)
   async invite(
