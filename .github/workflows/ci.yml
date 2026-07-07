@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sahayak
+          POSTGRES_PASSWORD: sahayak
+          POSTGRES_DB: sahayak_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sahayak" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sahayak:sahayak@localhost:5432/sahayak_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --filter api exec prisma migrate deploy
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: checks
+    if: github.event_name == 'pull_request'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sahayak
+          POSTGRES_PASSWORD: sahayak
+          POSTGRES_DB: sahayak_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sahayak" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://sahayak:sahayak@localhost:5432/sahayak_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api exec prisma migrate deploy
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+  # AI adversarial review on PRs. Requires ANTHROPIC_API_KEY repo secret; skips gracefully without it.
+  claude-review:
+    runs-on: ubuntu-latest
+    needs: checks
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Claude adversarial review
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY not set; skipping AI review"; exit 0
+          fi
+          npm install -g @anthropic-ai/claude-code
+          git diff origin/${{ github.base_ref }}...HEAD > /tmp/pr.diff
+          claude -p "You are the adversarial code reviewer defined in .claude/agents/code-reviewer.md. Review this diff against CLAUDE.md, docs/engineering/DOMAIN_MODEL.md and docs/engineering/PERMISSIONS_MATRIX.md. Diff: $(cat /tmp/pr.diff | head -c 150000). End with verdict PASS or BLOCK and findings." \
+            --allowedTools "Read,Grep,Glob" || true
