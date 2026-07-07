@@ -1,33 +1,76 @@
-# Sahayak Permissions Matrix v1 (MVP)
+# Sahayak Permissions Matrix v2 (Full-OS)
 
-Roles in MVP: **ADMIN** (school office), **PRINCIPAL**, **TEACHER**. Parents and students have
-NO login in MVP — parents only receive teacher-exported PDFs outside the system.
+Roles: **ADMIN** · **PRINCIPAL** · **TEACHER** · **STUDENT** · **PARENT**.
+Overriding rule: every permission is scoped to the user's `institutionId`; STUDENT is additionally
+scoped to self (own `personId`); PARENT to guarded Persons (Guardianship rows); TEACHER to
+TeachingAssignments (class teacher = whole ClassGroup).
 
-Scope rule that overrides everything: every permission below is limited to the user's own `schoolId`.
+Legend: ✅ full · 👁 read · ✏️ create/edit own · ❌ none
 
-| Resource / action | ADMIN | PRINCIPAL | TEACHER |
-|---|---|---|---|
-| School settings (name, logo, terms) | ✅ manage | 👁 view | 👁 view |
-| Users: invite/disable teachers | ✅ | ✅ | ❌ |
-| Classes & subjects: create/edit | ✅ | ✅ | ❌ |
-| Chapters (curriculum): create/edit | ✅ | ✅ | ✅ (own subjects) |
-| Students: create/import/edit | ✅ | ✅ | 👁 assigned classes only |
-| Teaching assignments | ✅ | ✅ | 👁 own |
-| Lesson plans | 👁 all | 👁 all | ✅ CRUD own; 👁 same-subject colleagues' APPROVED |
-| Assessments & questions | 👁 all | 👁 all | ✅ CRUD own |
-| Observation notes | ❌ no read | 👁 read | ✅ create/read for assigned students; edit own ≤24h |
-| Mark records | ✅ import | 👁 read | ✅ CRUD for assigned class×subject |
-| PTM reports | ❌ | 👁 read | ✅ CRUD own (class teacher: all subjects of their class) |
-| Parent reports: draft/edit | ❌ | 👁 read | ✅ for assigned students |
-| Parent reports: APPROVE | ❌ | ✅ | ✅ class teacher only |
-| Export PDFs (approved artifacts) | ❌ | ✅ | ✅ own |
-| AI generation (all copilots) | ❌ | ❌ | ✅ |
-| AI usage/cost logs | ✅ view | ✅ view | 👁 own |
+## Spine
 
-Notes:
-- **ObservationNote privacy is deliberate:** admins never read observations; principals can (duty of care),
-  and this must be disclosed in teacher onboarding. This encodes PRD ch. 16/19 trust promises.
-- Class teacher = `Class.classTeacherId`; grants read of all subjects' artifacts for that class and
-  approval rights on its ParentReports.
-- Enforcement: NestJS guards resolve (role, resource, ownership/assignment) — declared per endpoint,
-  tested per endpoint. A missing guard fails CI (lint rule).
+| Resource | ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT |
+|---|---|---|---|---|---|
+| Institution settings/terminology | ✅ | 👁 | 👁 | ❌ | ❌ |
+| Module activation | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Users: invite/disable | ✅ | ✅ (staff) | ❌ | ❌ | ❌ |
+| ClassGroups, Subjects, Terms | ✅ | ✅ | 👁 | 👁 own | ❌ |
+| Chapters (curriculum) | ✅ | ✅ | ✏️ own subjects | 👁 own subjects | ❌ |
+| Students: create/import/edit | ✅ | ✅ | 👁 assigned | 👁 self | 👁 guarded |
+| Teaching assignments | ✅ | ✅ | 👁 own | ❌ | ❌ |
+| AI usage/cost logs | 👁 | 👁 | 👁 own | ❌ | ❌ |
+
+## Teacher Copilot module
+
+| Resource | ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT |
+|---|---|---|---|---|---|
+| Lesson plans | 👁 | 👁 | ✏️ own; 👁 colleagues' APPROVED | ❌ | ❌ |
+| Assessments + questions | 👁 | 👁 | ✏️ own | ❌ (until assigned mode ships) | ❌ |
+| Mark records | ✅ import | 👁 | ✏️ assigned class×subject | 👁 self (per institution config) | 👁 guarded, APPROVED contexts |
+| Observation notes | ❌ **no read** | 👁 | ✏️ assigned students (24h edit lock) | ❌ | ❌ raw; surfaced only via approved reports |
+| PTM reports | ❌ | 👁 | ✏️ own (class teacher: all subjects) | ❌ | 👁 APPROVED only |
+| Parent reports | ❌ | 👁 + approve | ✏️ assigned; class teacher approves | ❌ | 👁 APPROVED only |
+| PDF export | ❌ | ✅ | ✅ own approved | ❌ | ✅ own child's approved |
+| AI generation (teacher copilots) | ❌ | ❌ | ✅ | ❌ | ❌ |
+
+## Student Companion module
+
+| Resource | ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT |
+|---|---|---|---|---|---|
+| Companion chat (text/voice) | ❌ | ❌ | ❌ | ✅ self | ❌ |
+| Own timeline (curated DevelopmentEvents) | ❌ | 👁 | 👁 assigned | 👁 self | ❌ |
+| Study plans | ❌ | 👁 | 👁 assigned | ✏️ self | 👁 guarded |
+| Reflections | ❌ | ❌ | 👁 only if student shares | ✏️ self | ❌ |
+| Agent session transcripts (student) | ❌ | 👁 safety-review role only | 👁 class teacher, disclosed | 👁 self | summary digest only |
+
+## Parent Portal module
+
+| Resource | ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT |
+|---|---|---|---|---|---|
+| Child timeline (curated) | ❌ | 👁 | 👁 assigned | 👁 self | 👁 guarded |
+| Weekly digest | ❌ | 👁 | ❌ | ❌ | ✅ guarded |
+| Parent-guide agent chat | ❌ | ❌ | ❌ | ❌ | ✅ (scoped to guarded child's APPROVED data) |
+
+## Principal Intelligence + Admin Office modules
+
+| Resource | ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT |
+|---|---|---|---|---|---|
+| School-wide dashboards (aggregates) | 👁 | ✅ | ❌ | ❌ | ❌ |
+| At-risk flags (rule-based) | ❌ | ✅ | 👁 own students | ❌ | ❌ |
+| Teacher activity view | ❌ | ✅ (disclosed to teachers) | 👁 own | ❌ | ❌ |
+| Announcements | ✅ | ✅ | ✏️ own classes | 👁 | 👁 |
+| Timetable-lite, records | ✅ | 👁 | 👁 own | 👁 own | 👁 guarded |
+
+## Deliberate trust decisions (disclosed at onboarding; encode PRD ch. 16/19)
+
+1. **Admins never read observation notes or student chats** — office staff ≠ pedagogy.
+2. **Principals can read observations and (via safety-review role) student transcripts** — duty of care,
+   and teachers/students are told so.
+3. **Parents never see raw observations or raw chat** — only teacher-approved reports and curated
+   digests. Protects teacher candor and student trust.
+4. **Students see their own timeline** (curated types only) — the graph is *for* them, not about them.
+5. **Aggregate dashboards never de-anonymize below n=5** for wellbeing-type metrics.
+
+Enforcement: NestJS guards resolve (role, scope, ownership/assignment/guardianship, module enabled)
+declared per endpoint; missing guard fails CI; each ✅/👁 cell above gets at least one allow test and
+each ❌ one deny test in the permissions test suite.

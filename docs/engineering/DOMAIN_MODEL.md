@@ -1,112 +1,147 @@
-# Sahayak Domain Model v1
+# Sahayak Domain Model v2 (Full-OS spine)
 
-Authoritative entity map for the MVP. Distilled from PRD ch. 10 (Human Development Graph) and
-ch. 21 (Data Models) and cut down to MVP scope. **Code follows this file; changes land here first.**
+Authoritative entity map. Distilled from PRD ch. 10 (HDG) + ch. 21 (data models), reshaped 2026-07-07
+for the full-OS pivot: institution genericity, module registry, all five stakeholder roles, and the
+Human Development Graph as the permanent spine. **Code follows this file; changes land here first.**
 
-Conventions: every domain table has `id (uuid)`, `schoolId (uuid, FK, indexed)`, `createdAt`,
-`updatedAt`, `deletedAt (soft delete)`. AI-generated artifacts share a status enum:
-`DRAFT → APPROVED → EXPORTED` (only `APPROVED`+ may be exported or parent-visible).
+Conventions: every domain table has `id (uuid)`, `institutionId (uuid, FK, indexed)`, `createdAt`,
+`updatedAt`, `deletedAt` (soft delete). AI-generated artifacts share status
+`DRAFT → APPROVED → EXPORTED` (only APPROVED+ may be exported or parent/student-visible).
 
-## 1. Tenancy & people
+## 1. Tenancy, modules & people
 
-### School (the tenant)
-- `name`, `board` (enum: CBSE for MVP, extensible), `city`, `state`, `academicYearLabel` (e.g. "2026-27")
-- `settings` (jsonb: locale, export header/logo, term structure)
+### Institution (the tenant)
+- `name`, `type` (SCHOOL | COACHING | COLLEGE), `board?` (CBSE seeded; nullable for coaching)
+- `city`, `state`, `academicYearLabel`
+- `terminology` (jsonb: classGroup="Class|Batch", term="Term|Cycle", teacher="Teacher|Faculty" …)
+- `settings` (jsonb: locale, export branding, term structure, grading config)
+
+### ModuleActivation
+- `moduleId` (e.g. `teacher-copilot`, `student-companion`, `parent-portal`, `principal-intelligence`,
+  `admin-office`, future: `career-coach`, `wellbeing`, …), `enabled`, `config` (jsonb)
+- The module registry (code) declares what exists; this table declares what each institution gets.
 
 ### User
-- `email` (unique per school), `phone?`, `passwordHash`, `fullName`
-- `role` (enum: `ADMIN`, `PRINCIPAL`, `TEACHER`) — parent/student logins are OUT of MVP
-- `status` (INVITED / ACTIVE / DISABLED)
-- One user belongs to exactly one school in MVP (no cross-school accounts).
+- `email` (unique per institution), `phone?`, `passwordHash`, `fullName`
+- `role` (ADMIN | PRINCIPAL | TEACHER | STUDENT | PARENT), `status` (INVITED/ACTIVE/DISABLED)
+- STUDENT users link 1:1 to a Person via `personId`; PARENT users link via Guardianship.
+- One user ↔ one institution in beta (cross-institution identity is a future module, designed-for via
+  stable `personId`).
 
-### Student
-- `firstName`, `lastName`, `admissionNo` (unique per school), `dateOfBirth?`, `gender?`
-- `classId` (FK → Class) — current enrollment; history is out of MVP
-- `guardianName`, `guardianPhone?`, `guardianEmail?` (plain fields, NOT a login — MVP)
+### Person (HDG node — the human, independent of login)
+- `firstName`, `lastName`, `dateOfBirth?`, `gender?`
+- Students, and later alumni/staff, are Persons. A Person may exist with no User (young student whose
+  parent holds the account). **All development data hangs off Person, not User** — logins change,
+  humans persist. This is what makes the graph a "lifelong record" later without rework.
+
+### StudentProfile
+- `personId` (unique), `admissionNo` (unique per institution), `classGroupId` (current enrollment)
+- `joinedAt`, `exitedAt?`
+
+### Guardianship
+- `guardianUserId` (PARENT user) × `personId` (student), `relation` (MOTHER/FATHER/GUARDIAN)
+- A parent user may guard multiple students (siblings); a student may have multiple guardians.
 
 ## 2. Academic structure (all data, never code)
 
-### Class
-- `grade` (int 1–12; pilot seeds 6–8), `section` (e.g. "A"), `classTeacherId?` (FK → User)
+### ClassGroup (school "Class 7A" / coaching "JEE-2027 Batch B")
+- `grade?` (int, nullable for coaching), `name`, `stream?`, `classTeacherId?` (FK User)
 
-### Subject
-- `name` (e.g. "Science"), `code?` — rows per school (seeded from a template), never enum
+### Subject — `name`, `code?` (rows per institution, seeded from templates)
 
-### TeachingAssignment
-- `teacherId` (FK → User role TEACHER), `classId`, `subjectId`
-- Grants the teacher access to that class×subject's students and artifacts. Unique on (teacher, class, subject).
+### TeachingAssignment — `teacherId` × `classGroupId` × `subjectId` (unique); grants data access.
 
 ### Chapter (curriculum unit)
-- `subjectId`, `grade`, `orderIndex`, `title`, `description?`
-- `learningOutcomes` (jsonb array of strings) — good enough for MVP; no separate outcome table
-- `sourceRef?` (e.g. "NCERT Class 7 Science Ch. 4")
-- Seeded from NCERT/CBSE syllabus for grades 6–8; schools can add/edit their own rows.
+- `subjectId`, `grade?`, `orderIndex`, `title`, `description?`, `learningOutcomes` (jsonb string[])
+- `sourceRef?` (e.g. "NCERT Class 7 Science Ch. 4" / "JEE Physics: Kinematics")
 
-## 3. Teacher artifacts (the product)
+### Term — `label`, `orderIndex`, `startsAt?`, `endsAt?` (config-driven: school terms, coaching cycles)
 
-### LessonPlan
-- `teacherId`, `classId`, `subjectId`, `chapterId`
-- `title`, `status` (DRAFT/APPROVED/EXPORTED)
-- `content` (jsonb, schema-validated): objectives[], bloomMapping[], openingActivity,
-  mainActivities[], differentiation {support, extension}, materials[], homework?, durationMins
-- `generationId?` (FK → AiGenerationLog) — null if authored manually
+## 3. Human Development Graph (libs/hdg — the spine)
 
-### Assessment
-- `teacherId`, `classId`, `subjectId`, `chapterIds` (uuid[]), `title`
-- `config` (jsonb: totalMarks, durationMins, difficultyMix {easy,medium,hard}, questionTypeMix)
-- `status`, `generationId?`
+### DevelopmentEvent (append-only; THE core table)
+- `personId`, `type` (OBSERVATION_ADDED | MARK_RECORDED | LESSON_DELIVERED | ASSESSMENT_TAKEN |
+  REPORT_APPROVED | AGENT_SESSION | REFLECTION | GOAL_SET | PROJECT_MILESTONE | …extensible enum-as-table)
+- `sourceModule`, `refTable`, `refId` (polymorphic pointer to the artifact)
+- `dimensions` (text[] of DevelopmentDimension codes), `summary` (≤200 chars, PII-light), `occurredAt`
+- Every module emits these via the event bus; analytics/agents read timelines from here.
+  Partitioned by institution later if needed; never updated, never hard-deleted.
 
-### AssessmentQuestion
-- `assessmentId`, `orderIndex`, `type` (MCQ/SHORT/LONG/FILL_BLANK/TRUE_FALSE)
-- `text`, `options?` (jsonb), `answerKey`, `marks`, `difficulty`, `bloomLevel?`, `chapterId?`
-- Editable individually; regenerating one question replaces one row, not the paper.
+### DevelopmentDimension (seeded from PRD ch. 17)
+- `code` (curiosity, leadership, resilience, collaboration, communication, creativity,
+  critical-thinking, self-regulation, empathy, ai-literacy …), `name`, `description`, `ageBands` (jsonb)
+- Global seed + per-institution extensions.
 
-### ObservationNote (the HDG seed — most important small feature)
-- `studentId`, `teacherId`, `subjectId?`, `text` (≤500 chars)
-- `tags` (text[]: e.g. leadership, curiosity, needs-support, participation, creativity, collaboration)
-- Capture UX budget: ≤30 seconds on a phone.
+### ObservationNote
+- `personId`, `teacherId`, `subjectId?`, `text` (≤500), `tags` (DevelopmentDimension codes)
+- Edit window 24h then locked. Emits DevelopmentEvent.
 
 ### MarkRecord
-- `studentId`, `assessmentId?` (null for externally conducted tests), `subjectId`, `term`,
-  `label` (e.g. "Unit Test 2"), `marksObtained`, `marksTotal`, `date`
-- Manual entry + CSV import. No auto-grading in MVP.
+- `personId`, `assessmentId?`, `subjectId`, `termId`, `label`, `marksObtained`, `marksTotal`, `date`
+- Manual + CSV import. Emits DevelopmentEvent.
 
-### PtmReport (per student, per meeting)
-- `studentId`, `teacherId`, `term`
-- `content` (jsonb: strengths[], concerns[], talkingPoints[], suggestedHomeSupport[], questionsForParent[])
-- `status`, `generationId?` — generated FROM MarkRecords + ObservationNotes; teacher edits before PTM.
+## 4. Stakeholder artifacts (module tables; all emit DevelopmentEvents)
 
-### ParentReport (termly narrative report)
-- `studentId`, `term`, `content` (jsonb: narrative sections per subject + overall growth summary)
-- `status`, `approvedByUserId?`, `approvedAt?` — export blocked until APPROVED.
+### LessonPlan — `teacherId`, `classGroupId`, `subjectId`, `chapterId`, `title`, `status`,
+  `content` (jsonb: objectives[], bloomMapping[], activities[], differentiation, materials[], durationMins),
+  `generationId?`
 
-## 4. AI platform
+### Assessment — `teacherId`, `classGroupId`, `subjectId`, `chapterIds[]`, `title`,
+  `config` (jsonb: totalMarks, durationMins, difficultyMix, typeMix, mode: CLASS_TEST|BATCH_TEST|MOCK),
+  `status`, `generationId?`
+### AssessmentQuestion — `assessmentId`, `orderIndex`, `type` (MCQ/SHORT/LONG/FILL_BLANK/TRUE_FALSE/NUMERICAL),
+  `text`, `options?`, `answerKey`, `marks`, `difficulty`, `bloomLevel?`, `chapterId?`
+
+### PtmReport — `personId`, `teacherId`, `termId`, `content` (jsonb: strengths[], concerns[],
+  talkingPoints[], homeSupport[], questionsForParent[]), `status`, `generationId?`
+
+### ParentReport — `personId`, `termId`, `content` (jsonb narrative per subject + growth summary),
+  `status`, `approvedByUserId?`, `approvedAt?` — export/parent visibility blocked until APPROVED.
+
+### StudyPlan (student module) — `personId`, `goal`, `items` (jsonb schedule), `status`, `generationId?`
+
+### Reflection (student module) — `personId`, `promptId?`, `text`, `mood?` — student-owned; visibility
+  rules in PERMISSIONS_MATRIX (default: student + designated mentor only).
+
+### Announcement (admin module) — `authorId`, `audience` (roles/classGroups), `title`, `body`, `publishedAt`
+
+## 5. AI platform
+
+### AgentSession
+- `userId`, `agentId` (student-companion | teacher-copilot | parent-guide | principal-analyst),
+  `channel` (TEXT | VOICE), `startedAt`, `endedAt?`
+### AgentMessage
+- `sessionId`, `role` (user/assistant/system-note), `content`, `safetyFlags?` (jsonb)
+- Student sessions are visible to the institution per SAFETY_POLICY.md (disclosed at onboarding).
 
 ### AiGenerationLog
-- `userId`, `feature` (LESSON/ASSESSMENT/PTM/PARENT_REPORT), `promptTemplateId`, `promptVersion`
-- `model`, `inputTokens`, `outputTokens`, `costUsd`, `latencyMs`
-- `validationStatus` (VALID/RETRIED/FAILED), `errorCode?`
-- Never stores raw student PII beyond ids; prompts reference students by first name only.
+- `userId`, `feature`, `promptTemplateId`, `promptVersion`, `model`, `inputTokens`, `outputTokens`,
+  `costUsd`, `latencyMs`, `validationStatus` (VALID/RETRIED/FAILED), `safetyStatus?`, `errorCode?`
+- No raw student PII beyond ids; prompts use first names only.
 
-### PromptTemplate (start as versioned files in `services/api/src/ai/prompts/`, not DB)
-- One per feature; version bumps recorded in git. Move to DB only if schools need customization.
+### PromptTemplate — versioned files in `libs/ai-agents/prompts/` (git-versioned); DB only if
+  per-school customization becomes real.
 
-## 5. Invariants (test these)
+## 6. Invariants (each has a test)
 
-1. No query returns rows where `schoolId != currentUser.schoolId`. Ever.
-2. A TEACHER sees only students in classes they have a TeachingAssignment for
-   (class teachers see all subjects of their class). ADMIN/PRINCIPAL see school-wide.
-3. `ParentReport`/`PtmReport` cannot reach EXPORTED without passing APPROVED with an approver id.
-4. Deleting is always soft; ObservationNotes and MarkRecords are append-mostly (edit window 24h, then locked).
-5. AI writes only to `content` fields of DRAFT artifacts, never to Student, MarkRecord, or ObservationNote.
+1. No query crosses `institutionId`. Ever.
+2. TEACHER reads only Persons enrolled in ClassGroups they hold a TeachingAssignment for
+   (class teacher: whole ClassGroup). STUDENT reads only self. PARENT reads only guarded Persons,
+   and only APPROVED artifacts + curated timeline. ADMIN/PRINCIPAL per matrix.
+3. ParentReport/PtmReport cannot reach EXPORTED without APPROVED + approver id.
+4. DevelopmentEvents are append-only; ObservationNotes/MarkRecords lock after 24h.
+5. AI writes only `content` of DRAFT artifacts and AgentMessages — never marks, observations,
+   profiles, or events directly.
+6. Student AgentSessions always pass the safety pipeline (SAFETY_POLICY.md) before response delivery.
+7. Modules never read other modules' tables — HDG API or events only.
 
-## Entity relationship sketch
+## Relationship sketch
 
 ```
-School 1─* User / Student / Class / Subject / Chapter
-Class 1─* Student            TeachingAssignment: User×Class×Subject
-Chapter *─1 Subject          LessonPlan *─1 Chapter
-Assessment 1─* AssessmentQuestion
-Student 1─* ObservationNote / MarkRecord / PtmReport / ParentReport
-{LessonPlan, Assessment, PtmReport, ParentReport} *─1 AiGenerationLog
+Institution 1─* User / Person / ClassGroup / Subject / Chapter / Term / ModuleActivation
+Person 1─1 StudentProfile *─1 ClassGroup      Guardianship: User(PARENT) × Person
+TeachingAssignment: User(TEACHER) × ClassGroup × Subject
+Person 1─* DevelopmentEvent / ObservationNote / MarkRecord / PtmReport / ParentReport / StudyPlan / Reflection
+Assessment 1─* AssessmentQuestion      {artifacts} *─1 AiGenerationLog
+User 1─* AgentSession 1─* AgentMessage
 ```

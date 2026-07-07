@@ -1,63 +1,62 @@
-# Sahayak Sprint Plan — 12 weeks to pilot
+# Sahayak Sprint Plan v2 — Full HDOS Beta (24 weeks)
 
-Stack: Next.js + NestJS + PostgreSQL + Claude API (see CLAUDE.md). Status legend: ⬜ todo · 🟡 in progress · ✅ done
+Supersedes v1 (Teacher-Copilot MVP) per MODULE_ROADMAP.md. Stack per CLAUDE.md.
+Status: ⬜ todo · 🟡 in progress · ✅ done. Founder gates: G1 spec · G2 demo · G3 release.
 
-## Week 1 — Foundation docs + repo ✅→🟡
-- ✅ Repo init, monorepo skeleton, PRD archive
-- ✅ CLAUDE.md, MVP_LOCK.md, DOMAIN_MODEL.md, PERMISSIONS_MATRIX.md, SPRINT_PLAN.md
-- ⬜ AI_PLATFORM_SPEC.md (prompt contracts + output schemas per copilot)
-- ⬜ SCREEN_SPEC.md (~12 teacher screens, mobile-first)
-- ⬜ pnpm workspace scaffold: `apps/web` (Next.js), `services/api` (NestJS), `libs/shared`
-- ⬜ docker-compose (Postgres), Prisma init from DOMAIN_MODEL (this becomes the DB spec), CI (lint+test+build), .env.example
-- **Accept:** `docker compose up` + `pnpm dev` serves a hello-world web+api talking to Postgres.
+## Phase 0 — Pipeline + scaffold (week 1) 🟡
+- ✅ Foundation docs v2 (CLAUDE, DOMAIN_MODEL, PERMISSIONS, MODULE_CONTRACT, MODULE_ROADMAP,
+  AGENT_PLATFORM_SPEC, SAFETY_POLICY draft, this file)
+- ⬜ `.claude/agents/` (product-spec, architect, implementer, code-reviewer, qa, safety-reviewer)
+- ⬜ `.claude/skills/` (/feature, /module, /release with G1/G2/G3 pauses)
+- ⬜ Pre-commit hook (lint+typecheck), `.github/workflows/ci.yml`
+- ⬜ pnpm monorepo: apps/web (Next.js PWA shell), services/api (NestJS), libs/{shared,hdg,ai-agents}
+- ⬜ infra/docker-compose.yml (postgres16) — ⚠ founder: install Docker Desktop (or local Postgres)
+- ⬜ Prisma spine schema from DOMAIN_MODEL v2 §1–3 + migration + seed script (demo institutions ×2)
+- **Accept:** builds green; hello web+api; `/feature` dry-run reaches G1 on a dummy spec.
 
-## Week 2 — Auth + tenancy
-- ⬜ Email/password auth, JWT sessions, invite flow (ADMIN invites teachers)
-- ⬜ Tenant scoping middleware + role guards per PERMISSIONS_MATRIX
-- ⬜ Tenant-isolation test harness (two seeded schools, cross-access must 403)
-- **Accept:** teacher from School A can never read School B data — proven by tests.
+## Phase 1 — Platform spine (weeks 2–4)
+- ⬜ Auth (email/password+OTP, JWT), invite flows for all 5 roles
+- ⬜ Tenancy middleware + RBAC guards + guardianship/assignment scoping (deny-tests per matrix cell)
+- ⬜ Module registry + ModuleActivation + terminology layer (Class/Batch proof)
+- ⬜ HDG core: DevelopmentEvent bus + dimension seed + timeline API
+- ⬜ Onboarding: institution wizard, CSV import (students/classes/subjects), NCERT 6–8 chapter seed +
+  coaching batch/test-cycle seed
+- ⬜ Design system: tokens, shadcn base, mobile-first shell, PWA service worker (cache + offline reads)
+- **Accept:** school AND coaching onboarded <30 min each on one deployment; cross-tenant test suite
+  green; module toggle demo; observation queued offline syncs on reconnect.
 
-## Week 3 — School onboarding + core CRUD
-- ⬜ School setup wizard; classes, subjects, teaching assignments
-- ⬜ Student CSV/Excel import (real school formats; forgiving parser + preview screen)
-- ⬜ NCERT grades 6–8 chapter seed data (all subjects available; content quality iterated later)
-- ⬜ Web shell: login, nav, class list, student list (mobile-first)
-- **Accept:** a new school fully onboarded with real class data in <30 minutes.
+## Phase 2 — teacher-copilot, deep (weeks 5–8) — one feature/week through /feature
+- ⬜ Wk5 Lesson Generator (chapter-grounded, edit-first UX, PDF)
+- ⬜ Wk6 Assessment Generator (school tests + coaching batch/mock tests, marking scheme, per-question regen)
+- ⬜ Wk7 Observations (30-sec capture → dimensions → DevelopmentEvents) + marks entry/import + student timeline
+- ⬜ Wk8 PTM prep + parent report drafts + approval workflow
+- **Accept:** real grade-7 lesson & printable paper usable with <10 min edits (design-partner verdict);
+  every artifact visible on the student timeline.
 
-## Week 4 — AI platform core
-- ⬜ Claude client, prompt template engine (versioned files), zod-validated JSON outputs, retry-once policy
-- ⬜ AiGenerationLog (cost/latency/tokens), per-school daily budget cap
-- ⬜ Content safety pass + PII-minimization in prompts (first names only)
-- **Accept:** API call generates a schema-valid lesson plan for a real seeded chapter; log row written.
+## Phase 3 — student-companion + parent-portal (weeks 9–12) ⚠ SAFETY-GATED
+- ⬜ Wk9–10 Student: curriculum-grounded doubt chat (Socratic), study planner, reflections, own timeline
+- ⬜ Wk10 Safeguarding config + escalation flow (blocking prerequisite)
+- ⬜ Wk11 Red-team run per SAFETY_POLICY.md → founder signs → G2
+- ⬜ Wk12 Parent: child timeline, approved reports, weekly digest, parent-guide chat
+- **⚠ Demand gate (wk 12): 5 pilot commitments or pause.**
 
-## Week 5 — Lesson Generator (first visible feature)
-- ⬜ Flow: class → subject → chapter → options → generate → edit (rich editing UX) → approve → PDF export
-- **Accept:** founder generates + prints a real grade-7 lesson plan usable in an actual class.
+## Phase 4 — principal-intelligence + admin-office + demo mode (weeks 13–15)
+- ⬜ Principal: engagement + development-dimension dashboards, rule-based at-risk flags, ask-the-graph
+- ⬜ Admin: announcements, timetable-lite, records
+- ⬜ **Demo institution with 1 year synthetic data + role-switcher walkthrough** (the sales weapon)
+- **Accept:** founder runs full 6-surface pitch from one login in <15 minutes.
 
-## Week 6 — Assessment Generator  ⚠ DEMAND GATE: 5 pilot LOIs due
-- ⬜ Config (marks, duration, difficulty/type mix) → paper + marking scheme → per-question edit/regenerate → PDF
-- **Accept:** a teacher-reviewer says the paper is usable with <10 min of edits.
+## Phase 5 — voice + hardening (weeks 16–17)
+- ⬜ Voice on student/parent/teacher agents (Hinglish tested); PWA offline pass on low-end Android +
+  throttled 3G; performance; empty states; `/security-review`; DPDP checklist; backups; Sentry
+- **Accept:** voice demo on phone hotspot; throttled-network walkthrough clean.
 
-## Week 7 — Student profiles + observation notes
-- ⬜ Student profile + timeline; 30-second observation capture (phone); mark entry + CSV import
-- **Accept:** capturing an observation takes ≤30s on a 375px screen, measured.
-
-## Week 8 — PTM Generator + Parent Reports
-- ⬜ PTM talking points from marks+observations; termly parent report drafts; approval workflow; PDF export
-- **Accept:** approval gate provably blocks unapproved exports (test), outputs reviewed by a real teacher.
-
-## Weeks 9–10 — Hardening + deploy
-- ⬜ Empty/loading states, onboarding polish, performance pass, Sentry, analytics events
-- ⬜ `/security-review`, tenant-isolation re-audit, DPDP-basics checklist, backups
-- ⬜ Deploy (Railway/Render + managed Postgres), custom domain, teacher training one-pager
-- **Accept:** production URL, real school onboarded, error monitoring live.
-
-## Weeks 11–12 — Pilot launch
-- ⬜ 5 schools onboarded + trained; weekly usage review; top-3 frictions fixed weekly
-- **Accept (MVP success):** ≥60% pilot teachers generate ≥1 artifact/week by pilot week 4;
-  self-reported ≥3 hrs/week saved; ≥1 school willing to pay next term.
+## Phase 6 — pilots (weeks 18–24)
+- ⬜ Deploy production; onboard 3–5 institutions (≥1 school, ≥1 coaching); train staff
+- ⬜ Weekly: usage review, top-3 frictions fixed, module-level metrics
+- **Beta success:** per MODULE_ROADMAP.md definition.
 
 ## Founder track (parallel, non-negotiable)
-- Weeks 1–6: 2–3 teacher interviews/week logged in `docs/research/CUSTOMER_RESEARCH.md`
-- Weeks 2–6: pilot outreach — 15 candidate schools → 5 LOIs by end of week 6
-- Week 3: Anthropic API key needed · Week 8: pick public name/domain final · Weeks 9+: pilot ops
+- Wks 1–12: 2–3 institution conversations/week → `docs/research/CUSTOMER_RESEARCH.md`
+- Wk 2: Anthropic API key ($150–300/mo) · Wk 1: Docker Desktop install · Wk 4+: hosting ($50–100/mo)
+- Wks 5–12: pilot outreach → 5 commitments · Wk 13+: pilot ops + design partners weekly
