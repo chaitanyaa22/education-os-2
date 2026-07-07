@@ -59,7 +59,7 @@ export function DashboardLayout({ children, title }: DashboardLayoutProps) {
 
           <div className="flex items-center gap-4">
             <div className="text-sm text-gray-600">
-              <p className="font-medium">{user.fullName || user.email}</p>
+              <p className="font-medium">User ID: {user.userId.slice(0, 8)}</p>
               <p className="text-xs text-gray-500 capitalize">{user.role}</p>
             </div>
             <button

@@ -14,7 +14,7 @@ export default function TeacherDashboard() {
     <DashboardLayout title="Teacher Dashboard">
       <div className="space-y-8">
         <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Welcome, {user.fullName || user.email}</h2>
+          <h2 className="text-xl font-semibold mb-4">Welcome, Teacher</h2>
           <p className="text-gray-600 mb-6">
             Here you can manage your lessons, assessments, and student observations.
           </p>

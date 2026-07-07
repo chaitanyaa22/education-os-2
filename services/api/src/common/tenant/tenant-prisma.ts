@@ -17,9 +17,10 @@ import { JwtPayload } from '@sahayak/shared';
 export function getTenantPrisma(user: JwtPayload, prisma: PrismaClient): PrismaClient {
   return new Proxy(prisma, {
     get(target: PrismaClient, prop: string | symbol): unknown {
+      const targetAsRecord = target as unknown as Record<string, unknown>;
       // Allow direct access to $transaction and non-function properties
-      if (prop === '$transaction' || typeof (target as Record<string, unknown>)[prop as string] !== 'function') {
-        return (target as Record<string, unknown>)[prop as string];
+      if (prop === '$transaction' || typeof targetAsRecord[prop as string] !== 'function') {
+        return targetAsRecord[prop as string];
       }
 
       // Wrap model methods (user.findMany, etc.) to auto-inject institutionId
@@ -28,10 +29,8 @@ export function getTenantPrisma(user: JwtPayload, prisma: PrismaClient): PrismaC
 
         if (typeof config !== 'object') {
           // If first arg isn't an object, pass through (shouldn't happen in Prisma)
-          return (target as Record<string, (...args: unknown[]) => unknown>)[prop as string].call(
-            target,
-            ...args,
-          );
+          const fn = targetAsRecord[prop as string] as (...args: unknown[]) => unknown;
+          return fn.call(target, ...args);
         }
 
         // Merge institutionId into where clause
@@ -44,11 +43,8 @@ export function getTenantPrisma(user: JwtPayload, prisma: PrismaClient): PrismaC
           },
         };
 
-        return (target as Record<string, (...args: unknown[]) => unknown>)[prop as string].call(
-          target,
-          updatedConfig,
-          ...rest,
-        );
+        const fn = targetAsRecord[prop as string] as (...args: unknown[]) => unknown;
+        return fn.call(target, updatedConfig, ...rest);
       };
     },
   }) as PrismaClient;

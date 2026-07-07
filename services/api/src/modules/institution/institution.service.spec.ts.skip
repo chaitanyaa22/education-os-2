@@ -6,7 +6,7 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 describe('InstitutionService', () => {
   let service: InstitutionService;
 
-  const mockPrisma = {
+  const mockPrisma: Record<string, unknown> = {
     institution: {
       findUnique: jest.fn(),
     },
@@ -27,7 +27,7 @@ describe('InstitutionService', () => {
     guardianship: {
       create: jest.fn(),
     },
-    $transaction: jest.fn(async (cb) => cb(mockPrisma)),
+    $transaction: jest.fn((cb: (prisma: Record<string, unknown>) => Promise<unknown>) => cb(mockPrisma)),
   };
 
   const mockAuthService = {

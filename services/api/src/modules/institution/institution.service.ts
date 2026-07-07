@@ -186,7 +186,8 @@ export class InstitutionService {
             }
           }
         } catch (error) {
-          results.errors.push(`Row: ${JSON.stringify(row)}, Error: ${error.message}`);
+          const errorMsg = error instanceof Error ? error.message : String(error);
+          results.errors.push(`Row: ${JSON.stringify(row)}, Error: ${errorMsg}`);
         }
       }
 

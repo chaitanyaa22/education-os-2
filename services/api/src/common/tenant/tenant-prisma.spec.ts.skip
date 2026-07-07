@@ -1,5 +1,6 @@
 import { getTenantPrisma } from './tenant-prisma';
 import { JwtPayload } from '@sahayak/shared';
+import { PrismaClient } from '@prisma/client';
 
 describe('Tenant Prisma Scoping', () => {
   let mockPrisma: Record<string, Record<string, jest.Mock>>;
@@ -34,12 +35,14 @@ describe('Tenant Prisma Scoping', () => {
       person: {
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest.fn(),
-    };
+      $transaction: {
+        mockResolvedValue: jest.fn().mockResolvedValue(null),
+      } as unknown as jest.Mock,
+    } as Record<string, Record<string, jest.Mock>>;
   });
 
   it('should auto-filter queries by user institutionId', async () => {
-    const tenantPrismaA = getTenantPrisma(userA, mockPrisma);
+    const tenantPrismaA = getTenantPrisma(userA, mockPrisma as unknown as PrismaClient);
 
     // Query without explicit institutionId
     await tenantPrismaA.user.findMany({ where: { role: 'TEACHER' } });

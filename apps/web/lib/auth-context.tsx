@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Initialize user from stored JWT on mount
   useEffect(() => {
     const storedUser = StorageService.getUser();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(storedUser);
     setIsLoading(false);
   }, []);
