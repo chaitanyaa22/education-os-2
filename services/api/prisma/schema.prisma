@@ -92,20 +92,26 @@ model ModuleActivation {
 }
 
 model User {
-  id            String      @id @default(uuid())
-  institutionId String
-  institution   Institution @relation(fields: [institutionId], references: [id])
-  email         String
-  phone         String?
-  passwordHash  String
-  fullName      String
-  role          Role
-  status        UserStatus  @default(INVITED)
-  personId      String?     @unique // STUDENT users link 1:1 to their Person
-  person        Person?     @relation("StudentUser", fields: [personId], references: [id])
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
-  deletedAt     DateTime?
+  id                  String      @id @default(uuid())
+  institutionId       String
+  institution         Institution @relation(fields: [institutionId], references: [id])
+  email               String
+  phone               String?
+  passwordHash        String
+  fullName            String
+  role                Role
+  status              UserStatus  @default(INVITED)
+  personId            String?     @unique // STUDENT users link 1:1 to their Person
+  person              Person?     @relation("StudentUser", fields: [personId], references: [id])
+  emailVerified       DateTime?
+  lastLoginAt         DateTime?
+  inviteToken         String?     @unique
+  inviteTokenExpiry   DateTime?
+  resetToken          String?     @unique
+  resetTokenExpiry    DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  deletedAt           DateTime?
 
   guardianships       Guardianship[]
   teachingAssignments TeachingAssignment[]
