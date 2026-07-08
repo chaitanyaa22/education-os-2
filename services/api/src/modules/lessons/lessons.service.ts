@@ -5,13 +5,13 @@ import { JwtPayload } from '@sahayak/shared';
 
 @Injectable()
 export class LessonsService {
-  private anthropicApiKey: string;
+  private xaiApiKey: string;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
   ) {
-    this.anthropicApiKey = this.configService.get<string>('ANTHROPIC_API_KEY') || '';
+    this.xaiApiKey = this.configService.get<string>('XAI_API_KEY') || '';
   }
 
   async generateLesson(
@@ -24,8 +24,8 @@ export class LessonsService {
       objectives?: string;
     },
   ): Promise<{ lesson: string; title: string }> {
-    if (!this.anthropicApiKey || this.anthropicApiKey === 'your_api_key_here') {
-      throw new Error('ANTHROPIC_API_KEY not configured');
+    if (!this.xaiApiKey) {
+      throw new Error('XAI_API_KEY not configured');
     }
 
     const prompt = `You are an expert teacher creating a lesson plan for CBSE curriculum.
@@ -49,15 +49,14 @@ Format the lesson plan with:
 Keep it practical and implementable.`;
 
     try {
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
+      const response = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-api-key': this.anthropicApiKey,
-          'anthropic-version': '2023-06-01',
+          Authorization: `Bearer ${this.xaiApiKey}`,
         },
         body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022',
+          model: 'grok-3-mini',
           max_tokens: 2000,
           messages: [
             {
@@ -70,11 +69,13 @@ Keep it practical and implementable.`;
 
       if (!response.ok) {
         const error = await response.text();
-        throw new Error(`Claude API error: ${response.status} ${error}`);
+        throw new Error(`xAI API error: ${response.status} ${error}`);
       }
 
-      const data = (await response.json()) as { content: Array<{ type: string; text: string }> };
-      const lessonText = data.content[0]?.text || 'Failed to generate lesson';
+      const data = (await response.json()) as {
+        choices: Array<{ message: { content: string } }>;
+      };
+      const lessonText = data.choices[0]?.message?.content || 'Failed to generate lesson';
 
       // Generate title from subject + topic
       const title = `${params.subject} - Grade ${params.grade}: ${params.topic}`;
