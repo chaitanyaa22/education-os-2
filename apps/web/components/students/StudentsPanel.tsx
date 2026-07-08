@@ -1,0 +1,191 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { StorageService } from '@/lib/auth';
+
+interface Student {
+  id: string;
+  firstName: string;
+  lastName: string;
+  studentProfile?: { admissionNo: string } | null;
+}
+
+interface TimelineEvent {
+  id: string;
+  type: string;
+  summary: string;
+  dimensions: string[];
+  occurredAt: string;
+}
+
+export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [admissionNo, setAdmissionNo] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [timelinePersonId, setTimelinePersonId] = useState<string | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
+
+  const loadStudents = useCallback(() => {
+    fetch('/api/students', {
+      headers: { Authorization: `Bearer ${StorageService.getToken()}` },
+    })
+      .then((r) => r.json())
+      .then((data) => Array.isArray(data) && setStudents(data))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadStudents();
+  }, [loadStudents, refreshKey]);
+
+  const handleAdd = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/students', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${StorageService.getToken()}`,
+        },
+        body: JSON.stringify({ firstName, lastName, admissionNo }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to add student');
+      }
+      setFirstName('');
+      setLastName('');
+      setAdmissionNo('');
+      setShowAddForm(false);
+      loadStudents();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add student');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const viewTimeline = async (personId: string) => {
+    if (timelinePersonId === personId) {
+      setTimelinePersonId(null);
+      return;
+    }
+    setTimelinePersonId(personId);
+    setTimeline([]);
+    try {
+      const response = await fetch(`/api/students/${personId}/timeline`, {
+        headers: { Authorization: `Bearer ${StorageService.getToken()}` },
+      });
+      const data = await response.json();
+      setTimeline(data.events || []);
+    } catch {
+      setTimeline([]);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold">Students</h3>
+        <button
+          onClick={() => setShowAddForm(!showAddForm)}
+          className="px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700"
+        >
+          {showAddForm ? 'Cancel' : '+ Add Student'}
+        </button>
+      </div>
+
+      {showAddForm && (
+        <form onSubmit={handleAdd} className="mb-6 p-4 bg-gray-50 rounded-lg space-y-3">
+          <div className="grid grid-cols-3 gap-3">
+            <input
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              placeholder="First name"
+              disabled={isLoading}
+              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+            <input
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              placeholder="Last name"
+              disabled={isLoading}
+              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+            <input
+              type="text"
+              value={admissionNo}
+              onChange={(e) => setAdmissionNo(e.target.value)}
+              placeholder="Admission no."
+              disabled={isLoading}
+              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
+          </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <button
+            type="submit"
+            disabled={isLoading || !firstName || !lastName || !admissionNo}
+            className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+          >
+            {isLoading ? 'Adding...' : 'Add Student'}
+          </button>
+        </form>
+      )}
+
+      {students.length === 0 ? (
+        <p className="text-gray-600 text-sm">No students yet. Add your first student to start building their development timeline.</p>
+      ) : (
+        <ul className="divide-y">
+          {students.map((s) => (
+            <li key={s.id} className="py-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">
+                    {s.firstName} {s.lastName}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    Admission no: {s.studentProfile?.admissionNo || '—'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => viewTimeline(s.id)}
+                  className="text-sm text-blue-600 hover:underline"
+                >
+                  {timelinePersonId === s.id ? 'Hide timeline' : 'View timeline'}
+                </button>
+              </div>
+
+              {timelinePersonId === s.id && (
+                <div className="mt-3 ml-4 border-l-2 border-blue-200 pl-4 space-y-3">
+                  {timeline.length === 0 ? (
+                    <p className="text-sm text-gray-500">No development events yet.</p>
+                  ) : (
+                    timeline.map((ev) => (
+                      <div key={ev.id} className="text-sm">
+                        <p className="text-gray-800">{ev.summary}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {new Date(ev.occurredAt).toLocaleString()} · {ev.type.toLowerCase()}
+                          {ev.dimensions.length > 0 && (
+                            <span> · {ev.dimensions.join(', ')}</span>
+                          )}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

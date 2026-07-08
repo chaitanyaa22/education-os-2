@@ -5,6 +5,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { InstitutionModule } from './modules/institution/institution.module';
 import { LessonsModule } from './modules/lessons/lessons.module';
 import { AssessmentsModule } from './modules/assessments/assessments.module';
+import { StudentsModule } from './modules/students/students.module';
+import { ObservationsModule } from './modules/observations/observations.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 
@@ -15,6 +17,8 @@ import { PrismaService } from './common/prisma/prisma.service';
     InstitutionModule,
     LessonsModule,
     AssessmentsModule,
+    StudentsModule,
+    ObservationsModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],

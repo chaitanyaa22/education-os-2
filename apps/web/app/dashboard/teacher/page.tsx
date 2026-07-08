@@ -5,11 +5,15 @@ import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { LessonModal } from '@/components/lessons/LessonModal';
 import { AssessmentModal } from '@/components/assessments/AssessmentModal';
+import { ObservationModal } from '@/components/observations/ObservationModal';
+import { StudentsPanel } from '@/components/students/StudentsPanel';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const [lessonModalOpen, setLessonModalOpen] = useState(false);
   const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
+  const [observationModalOpen, setObservationModalOpen] = useState(false);
+  const [studentsRefreshKey, setStudentsRefreshKey] = useState(0);
   const [generatedLesson, setGeneratedLesson] = useState<{ title: string; lesson: string } | null>(null);
 
   if (!user || user.role !== 'TEACHER') {
@@ -45,10 +49,13 @@ export default function TeacherDashboard() {
               <p className="font-semibold">New Assessment</p>
               <p className="text-xs text-gray-500 mt-1">AI-powered test papers</p>
             </button>
-            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center opacity-60 cursor-not-allowed">
+            <button
+              onClick={() => setObservationModalOpen(true)}
+              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
+            >
               <div className="text-2xl mb-2">👁️</div>
               <p className="font-semibold">Add Observation</p>
-              <p className="text-xs text-gray-500 mt-1">Phase 2 feature</p>
+              <p className="text-xs text-gray-500 mt-1">Writes to development timeline</p>
             </button>
           </div>
         </div>
@@ -71,6 +78,8 @@ export default function TeacherDashboard() {
           </div>
         )}
 
+        <StudentsPanel refreshKey={studentsRefreshKey} />
+
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold mb-4">Your Classes</h3>
           <p className="text-gray-600">Classes assigned to you will appear here (Phase 2 feature)</p>
@@ -85,6 +94,11 @@ export default function TeacherDashboard() {
       <AssessmentModal
         isOpen={assessmentModalOpen}
         onClose={() => setAssessmentModalOpen(false)}
+      />
+      <ObservationModal
+        isOpen={observationModalOpen}
+        onClose={() => setObservationModalOpen(false)}
+        onSaved={() => setStudentsRefreshKey((k) => k + 1)}
       />
     </DashboardLayout>
   );
