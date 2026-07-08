@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { LessonModal } from '@/components/lessons/LessonModal';
+import { AssessmentModal } from '@/components/assessments/AssessmentModal';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
   const [lessonModalOpen, setLessonModalOpen] = useState(false);
+  const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
   const [generatedLesson, setGeneratedLesson] = useState<{ title: string; lesson: string } | null>(null);
 
   if (!user || user.role !== 'TEACHER') {
@@ -35,10 +37,13 @@ export default function TeacherDashboard() {
               <p className="font-semibold">New Lesson Plan</p>
               <p className="text-xs text-gray-500 mt-1">AI-powered generation</p>
             </button>
-            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center opacity-60 cursor-not-allowed">
+            <button
+              onClick={() => setAssessmentModalOpen(true)}
+              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
+            >
               <div className="text-2xl mb-2">✏️</div>
               <p className="font-semibold">New Assessment</p>
-              <p className="text-xs text-gray-500 mt-1">Phase 2 feature</p>
+              <p className="text-xs text-gray-500 mt-1">AI-powered test papers</p>
             </button>
             <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center opacity-60 cursor-not-allowed">
               <div className="text-2xl mb-2">👁️</div>
@@ -76,6 +81,10 @@ export default function TeacherDashboard() {
         isOpen={lessonModalOpen}
         onClose={() => setLessonModalOpen(false)}
         generatedLesson={generatedLesson}
+      />
+      <AssessmentModal
+        isOpen={assessmentModalOpen}
+        onClose={() => setAssessmentModalOpen(false)}
       />
     </DashboardLayout>
   );
