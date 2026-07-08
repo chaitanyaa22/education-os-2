@@ -1,10 +1,14 @@
 'use client';
 
+import React, { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
+import { LessonModal } from '@/components/lessons/LessonModal';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
+  const [lessonModalOpen, setLessonModalOpen] = useState(false);
+  const [generatedLesson, setGeneratedLesson] = useState<{ title: string; lesson: string } | null>(null);
 
   if (!user || user.role !== 'TEACHER') {
     return null;
@@ -20,26 +24,59 @@ export default function TeacherDashboard() {
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center">
+            <button
+              onClick={() => {
+                setGeneratedLesson(null);
+                setLessonModalOpen(true);
+              }}
+              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
+            >
               <div className="text-2xl mb-2">📝</div>
               <p className="font-semibold">New Lesson Plan</p>
+              <p className="text-xs text-gray-500 mt-1">AI-powered generation</p>
             </button>
-            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center">
+            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center opacity-60 cursor-not-allowed">
               <div className="text-2xl mb-2">✏️</div>
               <p className="font-semibold">New Assessment</p>
+              <p className="text-xs text-gray-500 mt-1">Phase 2 feature</p>
             </button>
-            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center">
+            <button className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center opacity-60 cursor-not-allowed">
               <div className="text-2xl mb-2">👁️</div>
               <p className="font-semibold">Add Observation</p>
+              <p className="text-xs text-gray-500 mt-1">Phase 2 feature</p>
             </button>
           </div>
         </div>
+
+        {generatedLesson && (
+          <div className="bg-white rounded-lg shadow p-6">
+            <h3 className="text-lg font-semibold mb-4">Last Generated Lesson</h3>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+              <h4 className="font-semibold text-blue-900">{generatedLesson.title}</h4>
+            </div>
+            <div className="prose prose-sm max-w-none text-gray-700 line-clamp-6">
+              {generatedLesson.lesson.split('\n').slice(0, 10).join('\n')}
+            </div>
+            <button
+              onClick={() => setLessonModalOpen(true)}
+              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            >
+              View Full Lesson
+            </button>
+          </div>
+        )}
 
         <div className="bg-white rounded-lg shadow p-6">
           <h3 className="text-lg font-semibold mb-4">Your Classes</h3>
           <p className="text-gray-600">Classes assigned to you will appear here (Phase 2 feature)</p>
         </div>
       </div>
+
+      <LessonModal
+        isOpen={lessonModalOpen}
+        onClose={() => setLessonModalOpen(false)}
+        generatedLesson={generatedLesson}
+      />
     </DashboardLayout>
   );
 }

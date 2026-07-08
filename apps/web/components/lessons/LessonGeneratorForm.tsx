@@ -1,0 +1,148 @@
+'use client';
+
+import React, { useState } from 'react';
+
+interface LessonGeneratorFormProps {
+  onSuccess?: (lesson: { title: string; lesson: string }) => void;
+  onClose?: () => void;
+}
+
+export function LessonGeneratorForm({ onSuccess, onClose }: LessonGeneratorFormProps) {
+  const [subject, setSubject] = useState('Mathematics');
+  const [grade, setGrade] = useState(7);
+  const [topic, setTopic] = useState('Linear Equations');
+  const [duration, setDuration] = useState(45);
+  const [objectives, setObjectives] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/lessons/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject,
+          grade: parseInt(grade.toString()),
+          topic,
+          duration: parseInt(duration.toString()),
+          objectives: objectives || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to generate lesson');
+      }
+
+      const lesson = await response.json();
+      onSuccess?.(lesson);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to generate lesson');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Subject</label>
+        <select
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          disabled={isLoading}
+          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="Mathematics">Mathematics</option>
+          <option value="Science">Science</option>
+          <option value="English">English</option>
+          <option value="History">History</option>
+          <option value="Geography">Geography</option>
+          <option value="Social Studies">Social Studies</option>
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Grade</label>
+          <select
+            value={grade}
+            onChange={(e) => setGrade(parseInt(e.target.value))}
+            disabled={isLoading}
+            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            {[6, 7, 8, 9, 10, 11, 12].map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Duration (min)</label>
+          <input
+            type="number"
+            value={duration}
+            onChange={(e) => setDuration(parseInt(e.target.value))}
+            disabled={isLoading}
+            min="15"
+            max="180"
+            className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Topic</label>
+        <input
+          type="text"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          disabled={isLoading}
+          placeholder="e.g., Linear Equations, Photosynthesis"
+          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700">Learning Objectives (Optional)</label>
+        <textarea
+          value={objectives}
+          onChange={(e) => setObjectives(e.target.value)}
+          disabled={isLoading}
+          placeholder="What should students learn?"
+          rows={2}
+          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">{error}</div>}
+
+      <div className="flex gap-2 pt-4">
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="flex-1 px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+        >
+          {isLoading ? 'Generating... (30-60s)' : 'Generate Lesson'}
+        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-md hover:bg-gray-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
