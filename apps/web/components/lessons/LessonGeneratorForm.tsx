@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { StorageService } from '@/lib/auth';
 
 interface LessonGeneratorFormProps {
   onSuccess?: (lesson: { title: string; lesson: string }) => void;
@@ -24,7 +25,10 @@ export function LessonGeneratorForm({ onSuccess, onClose }: LessonGeneratorFormP
     try {
       const response = await fetch('/api/lessons/generate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${StorageService.getToken()}`,
+        },
         body: JSON.stringify({
           subject,
           grade: parseInt(grade.toString()),
