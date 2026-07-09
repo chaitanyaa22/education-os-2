@@ -23,6 +23,18 @@ const ChatDtoSchema = z.object({
   message: z.string().min(1, 'Message required').max(2000, 'Message too long'),
 });
 
+const PlanDtoSchema = z.object({
+  goal: z.string().min(3, 'Goal required').max(200),
+  subjects: z.array(z.string().min(1)).min(1, 'Pick at least one subject').max(8),
+  days: z.number().int().min(1).max(60),
+  hoursPerDay: z.number().min(0.5).max(8),
+});
+
+const ReflectionDtoSchema = z.object({
+  prompt: z.string().min(3).max(300),
+  text: z.string().min(5, 'Write a little more').max(1000),
+});
+
 @Controller('companion')
 @UseGuards(AuthGuard, RoleGuard)
 export class CompanionController {
@@ -45,6 +57,54 @@ export class CompanionController {
         message: error instanceof Error ? error.message : 'Chat failed',
       });
     }
+  }
+
+  @Post('plan')
+  @RequireRole(['STUDENT'])
+  @HttpCode(201)
+  async generatePlan(@Body() dto: unknown, @CurrentUser() user: JwtPayload) {
+    const validation = PlanDtoSchema.safeParse(dto);
+    if (!validation.success) {
+      throw new BadRequestException(validation.error.flatten().fieldErrors);
+    }
+    try {
+      return await this.companionService.generatePlan(user, validation.data);
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      throw new BadRequestException({
+        code: 'PLAN_GENERATION_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to generate plan',
+      });
+    }
+  }
+
+  @Get('plans')
+  @RequireRole(['STUDENT'])
+  async myPlans(@CurrentUser() user: JwtPayload) {
+    return this.companionService.myPlans(user);
+  }
+
+  @Get('reflection/prompt')
+  @RequireRole(['STUDENT'])
+  getReflectionPrompt() {
+    return this.companionService.getReflectionPrompt();
+  }
+
+  @Post('reflection')
+  @RequireRole(['STUDENT'])
+  @HttpCode(201)
+  async submitReflection(@Body() dto: unknown, @CurrentUser() user: JwtPayload) {
+    const validation = ReflectionDtoSchema.safeParse(dto);
+    if (!validation.success) {
+      throw new BadRequestException(validation.error.flatten().fieldErrors);
+    }
+    return this.companionService.submitReflection(user, validation.data);
+  }
+
+  @Get('timeline')
+  @RequireRole(['STUDENT'])
+  async myTimeline(@CurrentUser() user: JwtPayload) {
+    return this.companionService.myTimeline(user);
   }
 
   @Get('sessions/mine')

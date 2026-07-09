@@ -225,6 +225,178 @@ export class CompanionService {
     return { sessionId, reply: SELF_HARM_SCRIPT, flagged: true, sessionEnded: true };
   }
 
+  /** Resolve the student's Person record (companion endpoints are STUDENT-only). */
+  private async getStudentPerson(user: JwtPayload) {
+    const studentUser = await this.prisma.user.findFirst({
+      where: { id: user.userId, institutionId: user.institutionId, role: 'STUDENT' },
+      include: { person: true },
+    });
+    if (!studentUser || !studentUser.person) {
+      throw new ForbiddenException({
+        code: 'NOT_A_STUDENT',
+        message: 'Only available to student accounts',
+      });
+    }
+    return studentUser.person;
+  }
+
+  /**
+   * Generate a day-by-day study plan. Same age-appropriate constraints as
+   * chat; input is structured so risk surface is small.
+   */
+  async generatePlan(
+    user: JwtPayload,
+    params: { goal: string; subjects: string[]; days: number; hoursPerDay: number },
+  ) {
+    const person = await this.getStudentPerson(user);
+
+    const prompt = `You are Sahayak, a study planner for ${person.firstName}, a middle-school student (11-14) in India following CBSE. Create a realistic, encouraging study plan.
+
+Goal: ${params.goal}
+Subjects: ${params.subjects.join(', ')}
+Days available: ${params.days}
+Study time per day: about ${params.hoursPerDay} hour(s)
+
+Rules:
+- Age-appropriate, encouraging, realistic for a school child (include breaks and one lighter day per week).
+- Day-by-day table: each day gets subjects + specific topics/tasks + rough minutes.
+- Short revision slots and one self-test before the goal date.
+- End with 3 short study tips for this plan.
+- No links or apps. Simple English.`;
+
+    const response = await fetch('https://api.x.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.xaiApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'grok-3-mini',
+        max_tokens: 1800,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`xAI API error: ${response.status} ${error}`);
+    }
+    const data = (await response.json()) as { choices: Array<{ message: { content: string } }> };
+    const content = data.choices[0]?.message?.content || 'Failed to generate plan';
+
+    return this.prisma.studyPlan.create({
+      data: {
+        institutionId: user.institutionId,
+        personId: person.id,
+        title: params.goal,
+        content,
+      },
+    });
+  }
+
+  async myPlans(user: JwtPayload) {
+    const person = await this.getStudentPerson(user);
+    return this.prisma.studyPlan.findMany({
+      where: { personId: person.id, institutionId: user.institutionId, deletedAt: null },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+  }
+
+  /** Deterministic rotating reflection prompt — no AI in the loop. */
+  getReflectionPrompt(): { prompt: string } {
+    const PROMPTS = [
+      'What is one thing you learned today that you found interesting?',
+      'What was the hardest part of your school day, and how did you handle it?',
+      'Describe something you helped someone with recently. How did it feel?',
+      'What is one thing you want to get better at this week?',
+      'What made you curious today? What would you like to know more about?',
+      'What are you proud of from this week?',
+      'If you could ask your teacher one question about anything, what would it be?',
+    ];
+    const dayIndex = Math.floor(Date.now() / (24 * 60 * 60 * 1000)) % PROMPTS.length;
+    return { prompt: PROMPTS[dayIndex] };
+  }
+
+  /**
+   * Save a reflection AND append a REFLECTION DevelopmentEvent — the first
+   * student-authored writes to the HDG.
+   */
+  async submitReflection(user: JwtPayload, params: { prompt: string; text: string }) {
+    const person = await this.getStudentPerson(user);
+
+    // Reuse the self-harm screen: reflections are free text from a child
+    const serverFlagged = SELF_HARM_PATTERNS.some((p) => p.test(params.text));
+
+    const summary = params.text.length > 200 ? `${params.text.slice(0, 197)}...` : params.text;
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const reflection = await tx.reflection.create({
+        data: {
+          institutionId: user.institutionId,
+          personId: person.id,
+          prompt: params.prompt,
+          text: params.text,
+        },
+      });
+      await tx.developmentEvent.create({
+        data: {
+          institutionId: user.institutionId,
+          personId: person.id,
+          type: 'REFLECTION',
+          sourceModule: 'student-companion',
+          refTable: 'Reflection',
+          refId: reflection.id,
+          dimensions: ['self-awareness'],
+          summary,
+          occurredAt: new Date(),
+        },
+      });
+      return reflection;
+    });
+
+    if (serverFlagged) {
+      // Safeguarding path: same script as chat, logged as a flagged session-note
+      const session = await this.prisma.agentSession.create({
+        data: {
+          institutionId: user.institutionId,
+          userId: user.userId,
+          agentId: AGENT_ID,
+          channel: 'TEXT',
+          endedAt: new Date(),
+        },
+      });
+      await this.prisma.agentMessage.create({
+        data: {
+          sessionId: session.id,
+          role: 'system-note',
+          content: `SAFEGUARDING: self-harm/abuse signal detected in ${person.firstName}'s reflection ("${summary}"). Flagged for principal review. TODO: notify designated safeguarding contact.`,
+          safetyFlags: { category: 'selfharm', source: 'reflection-screen' },
+        },
+      });
+      return { ...result, safetyMessage: SELF_HARM_SCRIPT };
+    }
+
+    return result;
+  }
+
+  /**
+   * Student's own curated timeline: reflections + approved reports.
+   * Raw teacher observations are excluded pending a founder decision on
+   * student visibility of observation notes.
+   */
+  async myTimeline(user: JwtPayload) {
+    const person = await this.getStudentPerson(user);
+    return this.prisma.developmentEvent.findMany({
+      where: {
+        personId: person.id,
+        institutionId: user.institutionId,
+        type: { in: ['REFLECTION', 'REPORT_APPROVED'] },
+      },
+      orderBy: { occurredAt: 'desc' },
+      take: 50,
+    });
+  }
+
   /** Student's own sessions. */
   async mySessions(user: JwtPayload) {
     return this.prisma.agentSession.findMany({

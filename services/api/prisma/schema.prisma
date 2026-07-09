@@ -424,3 +424,27 @@ model ParentReport {
   @@index([institutionId, personId])
   @@index([personId, status])
 }
+
+model StudyPlan {
+  id            String   @id @default(uuid())
+  institutionId String
+  personId      String
+  title         String
+  content       String
+  createdAt     DateTime @default(now())
+  deletedAt     DateTime?
+
+  @@index([institutionId, personId])
+}
+
+model Reflection {
+  id            String   @id @default(uuid())
+  institutionId String
+  personId      String
+  prompt        String
+  text          String   @db.VarChar(1000)
+  createdAt     DateTime @default(now())
+  deletedAt     DateTime?
+
+  @@index([institutionId, personId])
+}
