@@ -28,6 +28,11 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const [isLoading, setIsLoading] = useState(false);
   const [timelinePersonId, setTimelinePersonId] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
+  const [invitePersonId, setInvitePersonId] = useState<string | null>(null);
+  const [parentEmail, setParentEmail] = useState('');
+  const [inviteResult, setInviteResult] = useState<{ inviteUrl: string | null; parentEmail: string } | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [isInviting, setIsInviting] = useState(false);
 
   const loadStudents = useCallback(() => {
     fetch('/api/students', {
@@ -68,6 +73,31 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
       setError(err instanceof Error ? err.message : 'Failed to add student');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const inviteParent = async (personId: string) => {
+    setInviteError(null);
+    setIsInviting(true);
+    try {
+      const response = await fetch(`/api/students/${personId}/parent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${StorageService.getToken()}`,
+        },
+        body: JSON.stringify({ email: parentEmail }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to invite parent');
+      }
+      setInviteResult(await response.json());
+      setParentEmail('');
+    } catch (err) {
+      setInviteError(err instanceof Error ? err.message : 'Failed to invite parent');
+    } finally {
+      setIsInviting(false);
     }
   };
 
@@ -155,13 +185,82 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                     Admission no: {s.studentProfile?.admissionNo || '—'}
                   </p>
                 </div>
-                <button
-                  onClick={() => viewTimeline(s.id)}
-                  className="text-sm text-blue-600 hover:underline"
-                >
-                  {timelinePersonId === s.id ? 'Hide timeline' : 'View timeline'}
-                </button>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => {
+                      setInvitePersonId(invitePersonId === s.id ? null : s.id);
+                      setInviteResult(null);
+                      setInviteError(null);
+                    }}
+                    className="text-sm text-blue-600 hover:underline"
+                  >
+                    Invite parent
+                  </button>
+                  <button
+                    onClick={() => viewTimeline(s.id)}
+                    className="text-sm text-blue-600 hover:underline"
+                  >
+                    {timelinePersonId === s.id ? 'Hide timeline' : 'View timeline'}
+                  </button>
+                </div>
               </div>
+
+              {invitePersonId === s.id && (
+                <div className="mt-3 p-3 bg-gray-50 rounded-lg space-y-2">
+                  {inviteResult ? (
+                    <div className="text-sm space-y-2">
+                      <p className="text-green-700 font-medium">
+                        ✓ Parent account ready for {inviteResult.parentEmail}
+                      </p>
+                      {inviteResult.inviteUrl ? (
+                        <div className="flex gap-2 items-center">
+                          <code className="flex-1 text-xs bg-white border rounded px-2 py-1.5 overflow-x-auto whitespace-nowrap">
+                            {typeof window !== 'undefined' ? window.location.origin : ''}
+                            {inviteResult.inviteUrl}
+                          </code>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                `${window.location.origin}${inviteResult.inviteUrl}`,
+                              );
+                            }}
+                            className="px-2 py-1.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+                          >
+                            Copy link
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-gray-600">
+                          This parent already has an active account — the child is now linked.
+                        </p>
+                      )}
+                      <p className="text-xs text-gray-500">
+                        Share this link with the parent to set their password (email sending
+                        coming soon).
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="email"
+                        value={parentEmail}
+                        onChange={(e) => setParentEmail(e.target.value)}
+                        placeholder="Parent's email"
+                        disabled={isInviting}
+                        className="flex-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        onClick={() => inviteParent(s.id)}
+                        disabled={isInviting || !parentEmail}
+                        className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+                      >
+                        {isInviting ? 'Inviting...' : 'Send Invite'}
+                      </button>
+                    </div>
+                  )}
+                  {inviteError && <p className="text-sm text-red-600">{inviteError}</p>}
+                </div>
+              )}
 
               {timelinePersonId === s.id && (
                 <div className="mt-3 ml-4 border-l-2 border-blue-200 pl-4 space-y-3">

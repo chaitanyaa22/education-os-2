@@ -22,6 +22,12 @@ const CreateStudentDtoSchema = z.object({
   admissionNo: z.string().min(1, 'Admission number is required'),
 });
 
+const InviteParentDtoSchema = z.object({
+  email: z.string().email('Valid email required'),
+  fullName: z.string().optional(),
+  relation: z.enum(['MOTHER', 'FATHER', 'GUARDIAN']).optional(),
+});
+
 @Controller('students')
 @UseGuards(AuthGuard, RoleGuard)
 export class StudentsController {
@@ -56,9 +62,30 @@ export class StudentsController {
     return this.studentsService.listStudents(user);
   }
 
+  @Get('mine')
+  @RequireRole(['PARENT'])
+  async listGuardedChildren(@CurrentUser() user: JwtPayload) {
+    return this.studentsService.listGuardedChildren(user);
+  }
+
   @Get(':personId/timeline')
   @RequireRole(['PRINCIPAL', 'TEACHER'])
   async getTimeline(@Param('personId') personId: string, @CurrentUser() user: JwtPayload) {
     return this.studentsService.getTimeline(user, personId);
+  }
+
+  @Post(':personId/parent')
+  @RequireRole(['ADMIN', 'PRINCIPAL', 'TEACHER'])
+  @HttpCode(201)
+  async inviteParent(
+    @Param('personId') personId: string,
+    @Body() dto: unknown,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const validation = InviteParentDtoSchema.safeParse(dto);
+    if (!validation.success) {
+      throw new BadRequestException(validation.error.flatten().fieldErrors);
+    }
+    return this.studentsService.inviteParent(user, personId, validation.data);
   }
 }
