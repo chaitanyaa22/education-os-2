@@ -10,6 +10,7 @@ import { ObservationsModule } from './modules/observations/observations.module';
 import { PtmModule } from './modules/ptm/ptm.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PrincipalModule } from './modules/principal/principal.module';
+import { CompanionModule } from './modules/companion/companion.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 
@@ -25,6 +26,7 @@ import { PrismaService } from './common/prisma/prisma.service';
     PtmModule,
     ReportsModule,
     PrincipalModule,
+    CompanionModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],

@@ -76,11 +76,11 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
     }
   };
 
-  const inviteParent = async (personId: string) => {
+  const inviteParent = async (personId: string, kind: 'parent' | 'account' = 'parent') => {
     setInviteError(null);
     setIsInviting(true);
     try {
-      const response = await fetch(`/api/students/${personId}/parent`, {
+      const response = await fetch(`/api/students/${personId}/${kind}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -90,12 +90,16 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
       });
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to invite parent');
+        throw new Error(errorData.message || 'Failed to create invite');
       }
-      setInviteResult(await response.json());
+      const data = await response.json();
+      setInviteResult({
+        inviteUrl: data.inviteUrl,
+        parentEmail: data.parentEmail || data.studentEmail,
+      });
       setParentEmail('');
     } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Failed to invite parent');
+      setInviteError(err instanceof Error ? err.message : 'Failed to create invite');
     } finally {
       setIsInviting(false);
     }
@@ -245,16 +249,23 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                         type="email"
                         value={parentEmail}
                         onChange={(e) => setParentEmail(e.target.value)}
-                        placeholder="Parent's email"
+                        placeholder="Email address"
                         disabled={isInviting}
                         className="flex-1 px-3 py-1.5 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                       />
                       <button
-                        onClick={() => inviteParent(s.id)}
+                        onClick={() => inviteParent(s.id, 'parent')}
                         disabled={isInviting || !parentEmail}
                         className="px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 disabled:bg-gray-400"
                       >
-                        {isInviting ? 'Inviting...' : 'Send Invite'}
+                        {isInviting ? '...' : 'Invite Parent'}
+                      </button>
+                      <button
+                        onClick={() => inviteParent(s.id, 'account')}
+                        disabled={isInviting || !parentEmail}
+                        className="px-3 py-1.5 bg-purple-600 text-white text-sm rounded-md hover:bg-purple-700 disabled:bg-gray-400"
+                      >
+                        {isInviting ? '...' : 'Student Login'}
                       </button>
                     </div>
                   )}

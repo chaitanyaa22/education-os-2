@@ -116,6 +116,67 @@ export class StudentsService {
     };
   }
 
+  /**
+   * Create a STUDENT login linked 1:1 to the Person. Returns dev-mode
+   * invite link (TODO: send via SES when email lands).
+   */
+  async createStudentAccount(user: JwtPayload, personId: string, params: { email: string }) {
+    const person = await this.prisma.person.findFirst({
+      where: { id: personId, institutionId: user.institutionId, deletedAt: null },
+      include: { studentUser: true },
+    });
+    if (!person) {
+      throw new NotFoundException({
+        code: 'STUDENT_NOT_FOUND',
+        message: 'Student not found in this institution',
+      });
+    }
+    if (person.studentUser) {
+      return {
+        studentEmail: person.studentUser.email,
+        studentName: `${person.firstName} ${person.lastName}`,
+        inviteUrl:
+          person.studentUser.status === 'INVITED' && person.studentUser.inviteToken
+            ? `/auth/invite/accept?token=${person.studentUser.inviteToken}`
+            : null,
+        alreadyActive: person.studentUser.status !== 'INVITED',
+      };
+    }
+
+    const email = params.email.toLowerCase().trim();
+    const existing = await this.prisma.user.findUnique({
+      where: { institutionId_email: { institutionId: user.institutionId, email } },
+    });
+    if (existing) {
+      throw new BadRequestException({
+        code: 'EMAIL_ALREADY_IN_INSTITUTION',
+        message: 'This email is already in use in the institution',
+      });
+    }
+
+    const invite = this.authService.generateInviteToken();
+    const studentUser = await this.prisma.user.create({
+      data: {
+        institutionId: user.institutionId,
+        email,
+        passwordHash: '',
+        fullName: `${person.firstName} ${person.lastName}`,
+        role: 'STUDENT',
+        status: 'INVITED',
+        personId,
+        inviteToken: invite.token,
+        inviteTokenExpiry: invite.expiresAt,
+      },
+    });
+
+    return {
+      studentEmail: studentUser.email,
+      studentName: `${person.firstName} ${person.lastName}`,
+      inviteUrl: `/auth/invite/accept?token=${invite.token}`,
+      alreadyActive: false,
+    };
+  }
+
   /** Children linked to the logged-in PARENT via Guardianship. */
   async listGuardedChildren(user: JwtPayload) {
     const guardianships = await this.prisma.guardianship.findMany({

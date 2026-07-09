@@ -28,6 +28,10 @@ const InviteParentDtoSchema = z.object({
   relation: z.enum(['MOTHER', 'FATHER', 'GUARDIAN']).optional(),
 });
 
+const CreateStudentAccountDtoSchema = z.object({
+  email: z.string().email('Valid email required'),
+});
+
 @Controller('students')
 @UseGuards(AuthGuard, RoleGuard)
 export class StudentsController {
@@ -72,6 +76,21 @@ export class StudentsController {
   @RequireRole(['PRINCIPAL', 'TEACHER'])
   async getTimeline(@Param('personId') personId: string, @CurrentUser() user: JwtPayload) {
     return this.studentsService.getTimeline(user, personId);
+  }
+
+  @Post(':personId/account')
+  @RequireRole(['ADMIN', 'PRINCIPAL', 'TEACHER'])
+  @HttpCode(201)
+  async createStudentAccount(
+    @Param('personId') personId: string,
+    @Body() dto: unknown,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const validation = CreateStudentAccountDtoSchema.safeParse(dto);
+    if (!validation.success) {
+      throw new BadRequestException(validation.error.flatten().fieldErrors);
+    }
+    return this.studentsService.createStudentAccount(user, personId, validation.data);
   }
 
   @Post(':personId/parent')

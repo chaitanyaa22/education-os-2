@@ -25,6 +25,9 @@ export default function DashboardPage() {
         case 'PARENT':
           router.push('/dashboard/parent');
           break;
+        case 'STUDENT':
+          router.push('/dashboard/student');
+          break;
         default:
           break;
       }
