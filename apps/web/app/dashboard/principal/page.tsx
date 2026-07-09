@@ -1,42 +1,168 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
+import { StorageService } from '@/lib/auth';
+
+interface Overview {
+  counts: {
+    students: number;
+    teachers: number;
+    parents: number;
+    observations: number;
+    observationsLast7Days: number;
+    draftReports: number;
+    approvedReports: number;
+  };
+  dimensions: { name: string; count: number }[];
+  teacherActivity: { teacherName: string; teacherEmail: string; observationCount: number }[];
+  recentEvents: {
+    id: string;
+    type: string;
+    summary: string;
+    dimensions: string[];
+    occurredAt: string;
+    studentName: string;
+  }[];
+}
+
+function StatCard({ label, value, sub }: { label: string; value: number; sub?: string }) {
+  return (
+    <div className="bg-white rounded-lg shadow p-6">
+      <p className="text-gray-600 text-sm font-medium">{label}</p>
+      <p className="text-4xl font-bold text-gray-900 mt-2">{value}</p>
+      {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
+    </div>
+  );
+}
 
 export default function PrincipalDashboard() {
   const { user } = useAuth();
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || user.role !== 'PRINCIPAL') return;
+    fetch('/api/principal/overview', {
+      headers: { Authorization: `Bearer ${StorageService.getToken()}` },
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error('Failed to load overview');
+        return r.json();
+      })
+      .then(setOverview)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load overview'));
+  }, [user]);
 
   if (!user || user.role !== 'PRINCIPAL') {
     return null;
   }
 
+  const maxDimension = overview?.dimensions[0]?.count || 1;
+
   return (
     <DashboardLayout title="Principal Dashboard">
       <div className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-lg shadow p-6">
-            <p className="text-gray-600 text-sm font-medium">Total Students</p>
-            <p className="text-4xl font-bold text-gray-900 mt-2">—</p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <p className="text-gray-600 text-sm font-medium">Total Teachers</p>
-            <p className="text-4xl font-bold text-gray-900 mt-2">—</p>
-          </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <p className="text-gray-600 text-sm font-medium">Total Classes</p>
-            <p className="text-4xl font-bold text-gray-900 mt-2">—</p>
-          </div>
-        </div>
+        {error && (
+          <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">{error}</div>
+        )}
 
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Staff Management</h2>
-          <p className="text-gray-600">Staff list and management features will appear here (Phase 2)</p>
-        </div>
+        {!overview ? (
+          <p className="text-gray-500">Loading school overview...</p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <StatCard label="Students" value={overview.counts.students} />
+              <StatCard label="Teachers" value={overview.counts.teachers} />
+              <StatCard
+                label="Observations"
+                value={overview.counts.observations}
+                sub={`${overview.counts.observationsLast7Days} in the last 7 days`}
+              />
+              <StatCard
+                label="Reports shared"
+                value={overview.counts.approvedReports}
+                sub={`${overview.counts.draftReports} drafts pending`}
+              />
+            </div>
 
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Observations & Reports</h2>
-          <p className="text-gray-600">You can review observations and reports here (Phase 2)</p>
-        </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-1">Development Dimensions</h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  What teachers are observing across the school
+                </p>
+                {overview.dimensions.length === 0 ? (
+                  <p className="text-sm text-gray-500">No dimension-tagged observations yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {overview.dimensions.map((d) => (
+                      <div key={d.name}>
+                        <div className="flex justify-between text-sm mb-1">
+                          <span className="capitalize font-medium">{d.name}</span>
+                          <span className="text-gray-500">{d.count}</span>
+                        </div>
+                        <div className="w-full bg-gray-100 rounded-full h-2">
+                          <div
+                            className="bg-blue-600 h-2 rounded-full"
+                            style={{ width: `${Math.round((d.count / maxDimension) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-1">Teacher Activity</h3>
+                <p className="text-xs text-gray-500 mb-4">Observations recorded per teacher</p>
+                {overview.teacherActivity.length === 0 ? (
+                  <p className="text-sm text-gray-500">No observations recorded yet.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {overview.teacherActivity.map((t) => (
+                      <li key={t.teacherEmail} className="py-2.5 flex justify-between items-center">
+                        <div>
+                          <p className="text-sm font-medium">{t.teacherName}</p>
+                          <p className="text-xs text-gray-500">{t.teacherEmail}</p>
+                        </div>
+                        <span className="text-sm font-semibold text-gray-700">
+                          {t.observationCount} observation{t.observationCount === 1 ? '' : 's'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold mb-1">Recent Development Events</h3>
+              <p className="text-xs text-gray-500 mb-4">
+                Live feed from the school&apos;s development graph
+              </p>
+              {overview.recentEvents.length === 0 ? (
+                <p className="text-sm text-gray-500">No events yet.</p>
+              ) : (
+                <ul className="divide-y">
+                  {overview.recentEvents.map((e) => (
+                    <li key={e.id} className="py-3">
+                      <p className="text-sm text-gray-800">
+                        <span className="font-medium">{e.studentName}:</span> {e.summary}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        {new Date(e.occurredAt).toLocaleString()} · {e.type.toLowerCase().replace(/_/g, ' ')}
+                        {e.dimensions.length > 0 && <span> · {e.dimensions.join(', ')}</span>}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </DashboardLayout>
   );

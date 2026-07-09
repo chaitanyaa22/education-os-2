@@ -9,6 +9,7 @@ import { StudentsModule } from './modules/students/students.module';
 import { ObservationsModule } from './modules/observations/observations.module';
 import { PtmModule } from './modules/ptm/ptm.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { PrincipalModule } from './modules/principal/principal.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 
@@ -23,6 +24,7 @@ import { PrismaService } from './common/prisma/prisma.service';
     ObservationsModule,
     PtmModule,
     ReportsModule,
+    PrincipalModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],
