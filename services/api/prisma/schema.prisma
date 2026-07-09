@@ -75,6 +75,7 @@ model Institution {
   agentSessions     AgentSession[]
   aiGenerationLogs  AiGenerationLog[]
   dimensions        DevelopmentDimension[]
+  parentReports     ParentReport[]
 }
 
 model ModuleActivation {
@@ -117,6 +118,7 @@ model User {
   teachingAssignments TeachingAssignment[]
   classTeacherOf      ClassGroup[]         @relation("ClassTeacher")
   observationNotes    ObservationNote[]
+  parentReports       ParentReport[]
   agentSessions       AgentSession[]
   aiGenerationLogs    AiGenerationLog[]
 
@@ -144,6 +146,7 @@ model Person {
   developmentEvents DevelopmentEvent[]
   observationNotes  ObservationNote[]
   markRecords       MarkRecord[]
+  parentReports     ParentReport[]
 
   @@index([institutionId])
 }
@@ -395,4 +398,29 @@ model AiGenerationLog {
   createdAt        DateTime         @default(now())
 
   @@index([institutionId, createdAt])
+}
+
+enum ReportStatus {
+  DRAFT
+  APPROVED
+}
+
+model ParentReport {
+  id            String       @id @default(uuid())
+  institutionId String
+  institution   Institution  @relation(fields: [institutionId], references: [id])
+  personId      String
+  person        Person       @relation(fields: [personId], references: [id])
+  teacherId     String
+  teacher       User         @relation(fields: [teacherId], references: [id])
+  title         String
+  content       String
+  status        ReportStatus @default(DRAFT)
+  approvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
+
+  @@index([institutionId, personId])
+  @@index([personId, status])
 }

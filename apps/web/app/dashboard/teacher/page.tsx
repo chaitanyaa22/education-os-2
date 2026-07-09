@@ -8,6 +8,7 @@ import { AssessmentModal } from '@/components/assessments/AssessmentModal';
 import { ObservationModal } from '@/components/observations/ObservationModal';
 import { StudentsPanel } from '@/components/students/StudentsPanel';
 import { PtmModal } from '@/components/ptm/PtmModal';
+import { ReportsModal } from '@/components/reports/ReportsModal';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -15,6 +16,7 @@ export default function TeacherDashboard() {
   const [assessmentModalOpen, setAssessmentModalOpen] = useState(false);
   const [observationModalOpen, setObservationModalOpen] = useState(false);
   const [ptmModalOpen, setPtmModalOpen] = useState(false);
+  const [reportsModalOpen, setReportsModalOpen] = useState(false);
   const [studentsRefreshKey, setStudentsRefreshKey] = useState(0);
   const [generatedLesson, setGeneratedLesson] = useState<{ title: string; lesson: string } | null>(null);
 
@@ -67,6 +69,14 @@ export default function TeacherDashboard() {
               <p className="font-semibold">PTM Prep</p>
               <p className="text-xs text-gray-500 mt-1">Talking points from timeline</p>
             </button>
+            <button
+              onClick={() => setReportsModalOpen(true)}
+              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
+            >
+              <div className="text-2xl mb-2">📨</div>
+              <p className="font-semibold">Parent Reports</p>
+              <p className="text-xs text-gray-500 mt-1">Draft → approve → share</p>
+            </button>
           </div>
         </div>
 
@@ -111,6 +121,7 @@ export default function TeacherDashboard() {
         onSaved={() => setStudentsRefreshKey((k) => k + 1)}
       />
       <PtmModal isOpen={ptmModalOpen} onClose={() => setPtmModalOpen(false)} />
+      <ReportsModal isOpen={reportsModalOpen} onClose={() => setReportsModalOpen(false)} />
     </DashboardLayout>
   );
 }
