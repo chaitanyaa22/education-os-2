@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { StorageService } from '@/lib/auth';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
+import { MyTimetable } from '@/components/timetable/MyTimetable';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -40,11 +41,71 @@ function ChatTab() {
   const [isSending, setIsSending] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [speakReplies, setSpeakReplies] = useState(false);
+  const [voiceSupported, setVoiceSupported] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recognitionRef = useRef<any>(null);
+  const speakRepliesRef = useRef(false);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    setVoiceSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+    return () => {
+      window.speechSynthesis?.cancel();
+      recognitionRef.current?.abort?.();
+    };
+  }, []);
+
+  const speak = (text: string) => {
+    if (!speakRepliesRef.current || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    // Strip markdown noise so it reads naturally
+    const clean = text.replace(/[*#_`]/g, '');
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = 'en-IN';
+    const voices = window.speechSynthesis.getVoices();
+    const indianVoice =
+      voices.find((v) => v.lang === 'en-IN') || voices.find((v) => v.lang.startsWith('en'));
+    if (indianVoice) utterance.voice = indianVoice;
+    utterance.rate = 0.95;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const toggleMic = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    const SpeechRecognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((r: any) => r[0].transcript)
+        .join('');
+      setInput(transcript);
+    };
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +130,7 @@ function ChatTab() {
       const data = await response.json();
       setSessionId(data.sessionId);
       setMessages((prev) => [...prev, { role: 'assistant', content: data.reply }]);
+      speak(data.reply);
       if (data.sessionEnded) setSessionEnded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
@@ -82,6 +144,7 @@ function ChatTab() {
     setSessionId(null);
     setSessionEnded(false);
     setError(null);
+    window.speechSynthesis?.cancel();
   };
 
   return (
@@ -93,9 +156,25 @@ function ChatTab() {
             I&apos;m an AI helper for your studies. Your teachers can see our chats.
           </p>
         </div>
-        <button onClick={newChat} className="text-sm text-blue-600 hover:underline">
-          New chat
-        </button>
+        <div className="flex items-center gap-3">
+          {voiceSupported && (
+            <button
+              onClick={() => {
+                const next = !speakReplies;
+                setSpeakReplies(next);
+                speakRepliesRef.current = next;
+                if (!next) window.speechSynthesis?.cancel();
+              }}
+              title={speakReplies ? 'Voice replies ON' : 'Voice replies OFF'}
+              className={`text-lg ${speakReplies ? '' : 'opacity-40 grayscale'}`}
+            >
+              🔊
+            </button>
+          )}
+          <button onClick={newChat} className="text-sm text-blue-600 hover:underline">
+            New chat
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -145,12 +224,27 @@ function ChatTab() {
           </button>
         </div>
       ) : (
-        <form onSubmit={send} className="border-t p-4 flex gap-2">
+        <form onSubmit={send} className="border-t p-4 flex gap-2 items-center">
+          {voiceSupported && (
+            <button
+              type="button"
+              onClick={toggleMic}
+              disabled={isSending}
+              title={isListening ? 'Stop listening' : 'Speak your question'}
+              className={`w-10 h-10 rounded-full text-lg flex items-center justify-center shrink-0 transition ${
+                isListening
+                  ? 'bg-red-500 text-white animate-pulse'
+                  : 'bg-gray-100 hover:bg-gray-200'
+              }`}
+            >
+              🎤
+            </button>
+          )}
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a study question..."
+            placeholder={isListening ? 'Listening...' : 'Ask a study question...'}
             disabled={isSending}
             maxLength={2000}
             className="flex-1 px-3 py-2 border border-gray-300 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -492,6 +586,8 @@ export default function StudentDashboard() {
           <ReflectionTab onSaved={() => setTimelineRefresh((k) => k + 1)} />
         )}
         {tab === 'timeline' && <TimelineTab refreshKey={timelineRefresh} />}
+
+        <MyTimetable />
 
         <AnnouncementsPanel />
 

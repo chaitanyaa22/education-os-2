@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
+import { TimetableManager } from '@/components/timetable/TimetableManager';
 import { StorageService } from '@/lib/auth';
 
 interface StaffUser {
@@ -97,6 +98,8 @@ export default function AdminDashboard() {
         </div>
 
         <AnnouncementsPanel canPost />
+
+        <TimetableManager />
 
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center justify-between mb-4">

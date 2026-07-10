@@ -12,6 +12,7 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { PrincipalModule } from './modules/principal/principal.module';
 import { CompanionModule } from './modules/companion/companion.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
+import { TimetableModule } from './modules/timetable/timetable.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 
@@ -29,6 +30,7 @@ import { PrismaService } from './common/prisma/prisma.service';
     PrincipalModule,
     CompanionModule,
     AnnouncementsModule,
+    TimetableModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],
