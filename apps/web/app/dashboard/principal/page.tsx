@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
+import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { StorageService } from '@/lib/auth';
 
 interface Overview {
@@ -17,6 +18,10 @@ interface Overview {
   };
   dimensions: { name: string; count: number }[];
   teacherActivity: { teacherName: string; teacherEmail: string; observationCount: number }[];
+  atRisk: {
+    needsAttention: { personId: string; name: string; reason: string }[];
+    notObserved: { personId: string; name: string; reason: string }[];
+  };
   recentEvents: {
     id: string;
     type: string;
@@ -137,6 +142,48 @@ export default function PrincipalDashboard() {
                 )}
               </div>
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-1">⚠️ Needs Attention</h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  2+ discipline-related observations in 30 days (rule-based, not AI)
+                </p>
+                {overview.atRisk.needsAttention.length === 0 ? (
+                  <p className="text-sm text-gray-500">No students flagged.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {overview.atRisk.needsAttention.map((s) => (
+                      <li key={s.personId} className="py-2">
+                        <p className="text-sm font-medium">{s.name}</p>
+                        <p className="text-xs text-gray-500">{s.reason}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-1">👁️ Not Being Observed</h3>
+                <p className="text-xs text-gray-500 mb-4">
+                  No teacher observations in 45 days — these students are invisible to the graph
+                </p>
+                {overview.atRisk.notObserved.length === 0 ? (
+                  <p className="text-sm text-gray-500">Every student has recent observations. 🎉</p>
+                ) : (
+                  <ul className="divide-y max-h-64 overflow-y-auto">
+                    {overview.atRisk.notObserved.map((s) => (
+                      <li key={s.personId} className="py-2">
+                        <p className="text-sm font-medium">{s.name}</p>
+                        <p className="text-xs text-gray-500">{s.reason}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+
+            <AnnouncementsPanel canPost />
 
             <div className="bg-white rounded-lg shadow p-6">
               <h3 className="text-lg font-semibold mb-1">Recent Development Events</h3>

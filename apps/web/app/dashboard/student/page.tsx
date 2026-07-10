@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { StorageService } from '@/lib/auth';
+import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -491,6 +492,8 @@ export default function StudentDashboard() {
           <ReflectionTab onSaved={() => setTimelineRefresh((k) => k + 1)} />
         )}
         {tab === 'timeline' && <TimelineTab refreshKey={timelineRefresh} />}
+
+        <AnnouncementsPanel />
 
         <p className="text-xs text-gray-400 text-center">
           Sahayak guides your learning — it won&apos;t do homework for you. If something feels wrong

@@ -87,6 +87,8 @@ export class PrincipalService {
       }))
       .sort((a, b) => b.observationCount - a.observationCount);
 
+    const atRisk = await this.getAtRiskFlags(institutionId);
+
     return {
       counts: {
         students: studentCount,
@@ -99,6 +101,7 @@ export class PrincipalService {
       },
       dimensions,
       teacherActivity,
+      atRisk,
       recentEvents: recentEvents.map((e) => ({
         id: e.id,
         type: e.type,
@@ -106,6 +109,70 @@ export class PrincipalService {
         dimensions: e.dimensions,
         occurredAt: e.occurredAt,
         studentName: `${e.person.firstName} ${e.person.lastName}`,
+      })),
+    };
+  }
+
+  /**
+   * At-risk flags: simple auditable rules, no ML (per plan).
+   * Rule 1 "needs attention": >=2 discipline-tagged events in the last 30 days.
+   * Rule 2 "not being observed": student with zero observations in the last 45 days.
+   */
+  private async getAtRiskFlags(institutionId: string) {
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const fortyFiveDaysAgo = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000);
+
+    const disciplineEvents = await this.prisma.developmentEvent.findMany({
+      where: {
+        institutionId,
+        type: 'OBSERVATION',
+        occurredAt: { gte: thirtyDaysAgo },
+        dimensions: { has: 'discipline' },
+      },
+      select: { personId: true },
+    });
+    const disciplineCounts: Record<string, number> = {};
+    for (const e of disciplineEvents) {
+      disciplineCounts[e.personId] = (disciplineCounts[e.personId] || 0) + 1;
+    }
+    const needsAttentionIds = Object.entries(disciplineCounts)
+      .filter(([, n]) => n >= 2)
+      .map(([personId]) => personId);
+
+    const recentObs = await this.prisma.observationNote.findMany({
+      where: { institutionId, deletedAt: null, createdAt: { gte: fortyFiveDaysAgo } },
+      select: { personId: true },
+      distinct: ['personId'],
+    });
+    const observedIds = new Set(recentObs.map((o) => o.personId));
+    const unobserved = await this.prisma.person.findMany({
+      where: {
+        institutionId,
+        deletedAt: null,
+        studentProfile: { isNot: null },
+        id: { notIn: [...observedIds] },
+      },
+      select: { id: true, firstName: true, lastName: true },
+      take: 20,
+    });
+
+    const needsAttention = needsAttentionIds.length
+      ? await this.prisma.person.findMany({
+          where: { id: { in: needsAttentionIds }, institutionId },
+          select: { id: true, firstName: true, lastName: true },
+        })
+      : [];
+
+    return {
+      needsAttention: needsAttention.map((p) => ({
+        personId: p.id,
+        name: `${p.firstName} ${p.lastName}`,
+        reason: `${disciplineCounts[p.id]} discipline-related observations in 30 days`,
+      })),
+      notObserved: unobserved.map((p) => ({
+        personId: p.id,
+        name: `${p.firstName} ${p.lastName}`,
+        reason: 'No observations in 45 days',
       })),
     };
   }

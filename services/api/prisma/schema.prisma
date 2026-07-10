@@ -448,3 +448,16 @@ model Reflection {
 
   @@index([institutionId, personId])
 }
+
+model Announcement {
+  id            String   @id @default(uuid())
+  institutionId String
+  authorId      String
+  title         String
+  body          String   @db.VarChar(2000)
+  audience      String[] // roles; empty = everyone
+  createdAt     DateTime @default(now())
+  deletedAt     DateTime?
+
+  @@index([institutionId, createdAt])
+}

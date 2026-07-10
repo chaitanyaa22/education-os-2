@@ -9,6 +9,7 @@ import { ObservationModal } from '@/components/observations/ObservationModal';
 import { StudentsPanel } from '@/components/students/StudentsPanel';
 import { PtmModal } from '@/components/ptm/PtmModal';
 import { ReportsModal } from '@/components/reports/ReportsModal';
+import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -97,6 +98,8 @@ export default function TeacherDashboard() {
             </button>
           </div>
         )}
+
+        <AnnouncementsPanel />
 
         <StudentsPanel refreshKey={studentsRefreshKey} />
 

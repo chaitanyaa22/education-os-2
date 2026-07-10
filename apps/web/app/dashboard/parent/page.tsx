@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { EmptyState } from '@/components/auth/EmptyState';
+import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { StorageService } from '@/lib/auth';
 
 interface GuardedChild {
@@ -54,6 +55,8 @@ export default function ParentDashboard() {
   return (
     <DashboardLayout title="Parent Portal">
       <div className="space-y-8">
+        <AnnouncementsPanel />
+
         <div className="bg-white rounded-lg shadow p-6">
           <h2 className="text-xl font-semibold mb-4">Your Children</h2>
           {!loaded ? (
