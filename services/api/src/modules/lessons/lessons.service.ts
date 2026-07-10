@@ -1,18 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../common/prisma/prisma.service';
 import { JwtPayload } from '@sahayak/shared';
+import { LlmService } from '../../common/llm/llm.service';
 
 @Injectable()
 export class LessonsService {
-  private xaiApiKey: string;
-
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly prisma: PrismaService,
-  ) {
-    this.xaiApiKey = this.configService.get<string>('XAI_API_KEY') || '';
-  }
+  constructor(private readonly llm: LlmService) {}
 
   async generateLesson(
     user: JwtPayload,
@@ -24,10 +16,6 @@ export class LessonsService {
       objectives?: string;
     },
   ): Promise<{ lesson: string; title: string }> {
-    if (!this.xaiApiKey) {
-      throw new Error('XAI_API_KEY not configured');
-    }
-
     const prompt = `You are an expert teacher creating a lesson plan for CBSE curriculum.
 
 Generate a detailed lesson plan with the following specs:
@@ -49,41 +37,16 @@ Format the lesson plan with:
 Keep it practical and implementable.`;
 
     try {
-      const response = await fetch('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.xaiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'grok-3-mini',
-          max_tokens: 2000,
-          messages: [
-            {
-              role: 'user',
-              content: prompt,
-            },
-          ],
-        }),
+      const { text } = await this.llm.complete({
+        user,
+        feature: 'lesson.generate',
+        promptVersion: 'v1',
+        maxTokens: 2000,
+        messages: [{ role: 'user', content: prompt }],
       });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`xAI API error: ${response.status} ${error}`);
-      }
-
-      const data = (await response.json()) as {
-        choices: Array<{ message: { content: string } }>;
-      };
-      const lessonText = data.choices[0]?.message?.content || 'Failed to generate lesson';
-
-      // Generate title from subject + topic
+      const lessonText = text || 'Failed to generate lesson';
       const title = `${params.subject} - Grade ${params.grade}: ${params.topic}`;
-
-      return {
-        lesson: lessonText,
-        title,
-      };
+      return { lesson: lessonText, title };
     } catch (error) {
       throw new Error(`Failed to generate lesson: ${error instanceof Error ? error.message : String(error)}`);
     }

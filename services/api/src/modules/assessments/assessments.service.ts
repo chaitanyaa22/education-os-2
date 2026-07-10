@@ -1,14 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { JwtPayload } from '@sahayak/shared';
+import { LlmService } from '../../common/llm/llm.service';
 
 @Injectable()
 export class AssessmentsService {
-  private xaiApiKey: string;
-
-  constructor(private readonly configService: ConfigService) {
-    this.xaiApiKey = this.configService.get<string>('XAI_API_KEY') || '';
-  }
+  constructor(private readonly llm: LlmService) {}
 
   async generateAssessment(
     user: JwtPayload,
@@ -23,10 +19,6 @@ export class AssessmentsService {
       duration?: number;
     },
   ): Promise<{ assessment: string; title: string }> {
-    if (!this.xaiApiKey) {
-      throw new Error('XAI_API_KEY not configured');
-    }
-
     const formatInstruction = {
       MCQ: 'All questions must be multiple choice with 4 options (a-d).',
       SHORT_ANSWER: 'All questions must be short/long answer questions.',
@@ -56,31 +48,15 @@ After the paper, add a separate ANSWER KEY section with brief answers/marking hi
 Keep it printable and classroom-ready.`;
 
     try {
-      const response = await fetch('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.xaiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'grok-3-mini',
-          max_tokens: 3000,
-          messages: [{ role: 'user', content: prompt }],
-        }),
+      const { text } = await this.llm.complete({
+        user,
+        feature: 'assessment.generate',
+        promptVersion: 'v1',
+        maxTokens: 3000,
+        messages: [{ role: 'user', content: prompt }],
       });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`xAI API error: ${response.status} ${error}`);
-      }
-
-      const data = (await response.json()) as {
-        choices: Array<{ message: { content: string } }>;
-      };
-      const assessmentText = data.choices[0]?.message?.content || 'Failed to generate assessment';
-
+      const assessmentText = text || 'Failed to generate assessment';
       const title = `${params.subject} Test - Grade ${params.grade}: ${params.topic}`;
-
       return { assessment: assessmentText, title };
     } catch (error) {
       throw new Error(

@@ -1,18 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { JwtPayload } from '@sahayak/shared';
+import { LlmService } from '../../common/llm/llm.service';
 
 @Injectable()
 export class PtmService {
-  private xaiApiKey: string;
-
   constructor(
-    private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
-  ) {
-    this.xaiApiKey = this.configService.get<string>('XAI_API_KEY') || '';
-  }
+    private readonly llm: LlmService,
+  ) {}
 
   /**
    * Prepare a parent-teacher meeting brief for a student.
@@ -20,9 +16,6 @@ export class PtmService {
    * to produce talking points. AI output is a DRAFT for the teacher.
    */
   async preparePtmBrief(user: JwtPayload, personId: string): Promise<{ title: string; brief: string }> {
-    if (!this.xaiApiKey) {
-      throw new Error('XAI_API_KEY not configured');
-    }
 
     const person = await this.prisma.person.findFirst({
       where: { id: personId, institutionId: user.institutionId, deletedAt: null },
@@ -91,29 +84,14 @@ Rules:
 - Warm, professional tone. This is a draft for the teacher to review — not to hand to parents directly.`;
 
     try {
-      const response = await fetch('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.xaiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'grok-3-mini',
-          max_tokens: 1500,
-          messages: [{ role: 'user', content: prompt }],
-        }),
+      const { text } = await this.llm.complete({
+        user,
+        feature: 'ptm.prepare',
+        promptVersion: 'v1',
+        maxTokens: 1500,
+        messages: [{ role: 'user', content: prompt }],
       });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`xAI API error: ${response.status} ${error}`);
-      }
-
-      const data = (await response.json()) as {
-        choices: Array<{ message: { content: string } }>;
-      };
-      const brief = data.choices[0]?.message?.content || 'Failed to generate PTM brief';
-
+      const brief = text || 'Failed to generate PTM brief';
       return { title: `PTM Brief: ${studentName}`, brief };
     } catch (error) {
       if (error instanceof NotFoundException) throw error;

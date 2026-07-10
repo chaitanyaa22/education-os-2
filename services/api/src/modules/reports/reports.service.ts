@@ -1,27 +1,20 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { JwtPayload } from '@sahayak/shared';
+import { LlmService } from '../../common/llm/llm.service';
 
 @Injectable()
 export class ReportsService {
-  private xaiApiKey: string;
-
   constructor(
-    private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
-  ) {
-    this.xaiApiKey = this.configService.get<string>('XAI_API_KEY') || '';
-  }
+    private readonly llm: LlmService,
+  ) {}
 
   /**
    * Generate a DRAFT parent report from the student's HDG.
    * AI output is never parent-visible until a teacher approves it.
    */
   async generateDraft(user: JwtPayload, personId: string) {
-    if (!this.xaiApiKey) {
-      throw new Error('XAI_API_KEY not configured');
-    }
 
     const person = await this.prisma.person.findFirst({
       where: { id: personId, institutionId: user.institutionId, deletedAt: null },
@@ -68,28 +61,14 @@ Rules:
 - Simple, parent-friendly English (many parents read English as a second language).
 - Warm but truthful; no exaggerated praise.`;
 
-    const response = await fetch('https://api.x.ai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.xaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'grok-3-mini',
-        max_tokens: 1200,
-        messages: [{ role: 'user', content: prompt }],
-      }),
+    const { text } = await this.llm.complete({
+      user,
+      feature: 'report.generate',
+      promptVersion: 'v1',
+      maxTokens: 1200,
+      messages: [{ role: 'user', content: prompt }],
     });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`xAI API error: ${response.status} ${error}`);
-    }
-
-    const data = (await response.json()) as {
-      choices: Array<{ message: { content: string } }>;
-    };
-    const content = data.choices[0]?.message?.content || 'Failed to generate report';
+    const content = text || 'Failed to generate report';
 
     return this.prisma.parentReport.create({
       data: {

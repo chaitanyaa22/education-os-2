@@ -13,12 +13,15 @@ import { PrincipalModule } from './modules/principal/principal.module';
 import { CompanionModule } from './modules/companion/companion.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
+import { AiUsageModule } from './modules/ai-usage/ai-usage.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
+import { LlmModule } from './common/llm/llm.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    LlmModule,
     AuthModule,
     InstitutionModule,
     LessonsModule,
@@ -31,6 +34,7 @@ import { PrismaService } from './common/prisma/prisma.service';
     CompanionModule,
     AnnouncementsModule,
     TimetableModule,
+    AiUsageModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],
