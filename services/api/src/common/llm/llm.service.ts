@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ZodSchema } from 'zod';
+import { ZodType, ZodTypeDef } from 'zod';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from '@sahayak/shared';
 
@@ -103,7 +103,7 @@ export class LlmService {
    * Structured completion: appends a JSON instruction, strips code fences,
    * parses + validates against the Zod schema, and retries once on failure.
    */
-  async completeJson<T>(opts: CompleteOpts & { schema: ZodSchema<T> }): Promise<T> {
+  async completeJson<T>(opts: CompleteOpts & { schema: ZodType<T, ZodTypeDef, unknown> }): Promise<T> {
     const jsonInstruction: ChatMessage = {
       role: 'system',
       content:

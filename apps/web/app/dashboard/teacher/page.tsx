@@ -11,6 +11,7 @@ import { PtmModal } from '@/components/ptm/PtmModal';
 import { ReportsModal } from '@/components/reports/ReportsModal';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { MyTimetable } from '@/components/timetable/MyTimetable';
+import { TeacherQuizzesPanel } from '@/components/quizzes/TeacherQuizzesPanel';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -99,6 +100,8 @@ export default function TeacherDashboard() {
             </button>
           </div>
         )}
+
+        <TeacherQuizzesPanel />
 
         <MyTimetable />
 

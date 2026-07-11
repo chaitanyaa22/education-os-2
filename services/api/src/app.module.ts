@@ -14,6 +14,7 @@ import { CompanionModule } from './modules/companion/companion.module';
 import { AnnouncementsModule } from './modules/announcements/announcements.module';
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { AiUsageModule } from './modules/ai-usage/ai-usage.module';
+import { QuizzesModule } from './modules/quizzes/quizzes.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 import { LlmModule } from './common/llm/llm.module';
@@ -35,6 +36,7 @@ import { LlmModule } from './common/llm/llm.module';
     AnnouncementsModule,
     TimetableModule,
     AiUsageModule,
+    QuizzesModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],

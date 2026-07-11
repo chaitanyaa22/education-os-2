@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { StorageService } from '@/lib/auth';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { MyTimetable } from '@/components/timetable/MyTimetable';
+import { PracticeTab } from '@/components/quizzes/PracticeTab';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -549,7 +550,7 @@ function TimelineTab({ refreshKey }: { refreshKey: number }) {
 
 export default function StudentDashboard() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<'chat' | 'planner' | 'reflection' | 'timeline'>('chat');
+  const [tab, setTab] = useState<'practice' | 'chat' | 'planner' | 'reflection' | 'timeline'>('practice');
   const [timelineRefresh, setTimelineRefresh] = useState(0);
 
   if (!user || user.role !== 'STUDENT') {
@@ -557,6 +558,7 @@ export default function StudentDashboard() {
   }
 
   const tabs = [
+    { id: 'practice' as const, label: '🎯 Practice' },
     { id: 'chat' as const, label: '💬 Chat' },
     { id: 'planner' as const, label: '🗓️ Study Plan' },
     { id: 'reflection' as const, label: '✍️ Reflection' },
@@ -580,6 +582,7 @@ export default function StudentDashboard() {
           ))}
         </div>
 
+        {tab === 'practice' && <PracticeTab />}
         {tab === 'chat' && <ChatTab />}
         {tab === 'planner' && <PlannerTab />}
         {tab === 'reflection' && (

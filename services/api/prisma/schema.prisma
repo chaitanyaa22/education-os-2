@@ -477,3 +477,102 @@ model TimetableSlot {
   @@index([institutionId, classGroupId])
   @@index([teacherId])
 }
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum QuestionType {
+  MCQ
+  SHORT_ANSWER
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+model Quiz {
+  id            String     @id @default(uuid())
+  institutionId String
+  teacherId     String
+  classGroupId  String
+  subjectId     String
+  title         String
+  topic         String
+  grade         Int
+  status        QuizStatus @default(DRAFT)
+  timeLimitMin  Int?
+  totalMarks    Decimal    @db.Decimal(6, 2)
+  publishedAt   DateTime?
+  dueAt         DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  deletedAt     DateTime?
+
+  questions QuizQuestion[]
+  attempts  QuizAttempt[]
+
+  @@index([institutionId, classGroupId, status])
+}
+
+model QuizQuestion {
+  id               String       @id @default(uuid())
+  quizId           String
+  quiz             Quiz         @relation(fields: [quizId], references: [id])
+  orderIndex       Int
+  type             QuestionType
+  prompt           String
+  options          Json? // MCQ: [{key:"a",label:"..."}]
+  correctOptionKey String? // MCQ only
+  modelAnswer      String? // short-answer marking rubric
+  marks            Decimal      @db.Decimal(5, 2)
+  bloomLevel       String // REMEMBER|UNDERSTAND|APPLY|ANALYZE|EVALUATE|CREATE
+  reasoningType    String // recall|comprehension|application|analysis
+  learningOutcome  String?
+
+  responses QuizResponse[]
+
+  @@index([quizId])
+}
+
+model QuizAttempt {
+  id            String        @id @default(uuid())
+  institutionId String
+  quizId        String
+  quiz          Quiz          @relation(fields: [quizId], references: [id])
+  personId      String
+  status        AttemptStatus @default(IN_PROGRESS)
+  startedAt     DateTime      @default(now())
+  submittedAt   DateTime?
+  gradedAt      DateTime?
+  marksObtained Decimal?      @db.Decimal(6, 2)
+  markRecordId  String?       @unique
+
+  responses QuizResponse[]
+
+  @@unique([quizId, personId])
+  @@index([institutionId, personId])
+}
+
+model QuizResponse {
+  id                String       @id @default(uuid())
+  attemptId         String
+  attempt           QuizAttempt  @relation(fields: [attemptId], references: [id])
+  questionId        String
+  question          QuizQuestion @relation(fields: [questionId], references: [id])
+  selectedOptionKey String?
+  answerText        String?
+  isCorrect         Boolean?
+  marksAwarded      Decimal?     @db.Decimal(5, 2)
+  aiFeedback        String?
+  aiConfidence      Decimal?     @db.Decimal(3, 2)
+  gradedBy          String? // AUTO | LLM | TEACHER
+  teacherOverrideAt DateTime?
+  processMeta       Json? // {timeMs, answerChanges}
+
+  @@unique([attemptId, questionId])
+}
