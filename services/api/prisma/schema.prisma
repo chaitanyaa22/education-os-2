@@ -576,3 +576,69 @@ model QuizResponse {
 
   @@unique([attemptId, questionId])
 }
+
+enum SignalStatus {
+  PROPOSED
+  APPROVED
+  DISMISSED
+}
+
+model DevelopmentSignal {
+  id               String       @id @default(uuid())
+  institutionId    String
+  personId         String
+  dimensionCode    String
+  subDimension     String?
+  statement        String       @db.VarChar(300)
+  confidence       Decimal      @db.Decimal(3, 2)
+  rationale        String
+  theoryBasis      String?
+  evidence         Json // [{refTable, refId, excerpt, occurredAt}]
+  extractorVersion String
+  windowStart      DateTime
+  windowEnd        DateTime
+  status           SignalStatus @default(PROPOSED)
+  reviewedById     String?
+  reviewedAt       DateTime?
+  reviewNote       String?
+  editedStatement  String?
+  approvedEventId  String?      @unique
+  createdAt        DateTime     @default(now())
+
+  @@index([institutionId, status])
+  @@index([personId, dimensionCode])
+}
+
+model ExtractionRun {
+  id              String    @id @default(uuid())
+  institutionId   String
+  personId        String?
+  trigger         String // MANUAL | SCHEDULED
+  status          String // RUNNING | DONE | FAILED | SKIPPED
+  inputsCount     Int       @default(0)
+  signalsProposed Int       @default(0)
+  startedAt       DateTime  @default(now())
+  finishedAt      DateTime?
+  error           String?
+
+  @@index([institutionId, startedAt])
+  @@index([personId, status])
+}
+
+model LearnerSelfMap {
+  id               String   @id @default(uuid())
+  institutionId    String
+  personId         String   @unique
+  bloomProfile     Json // {APPLY: {correct, total}, ...}
+  reasoningProfile Json // {application: {correct, total}, ...}
+  processMetrics   Json // {avgTimeMs, avgAnswerChanges, attempts}
+  dominantPatterns String[] // short phrases
+  strengthDimensions String[]
+  growthEdges      String[]
+  currentFocus     String?
+  sourceCounts     Json // {quizAttempts, reflections, observations, approvedSignals}
+  lastRebuiltAt    DateTime @default(now())
+  createdAt        DateTime @default(now())
+
+  @@index([institutionId])
+}

@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { LlmService } from '../../common/llm/llm.service';
+import { SelfMapService } from '../../common/self-map/self-map.service';
 import { JwtPayload } from '@sahayak/shared';
 import { z } from 'zod';
 
@@ -68,6 +69,7 @@ export class QuizzesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly llm: LlmService,
+    private readonly selfMap: SelfMapService,
   ) {}
 
   // ---------- Teacher: generation & lifecycle ----------
@@ -563,6 +565,9 @@ Return JSON: {"grades":[{"questionId","marksAwarded","feedback","confidence"}]}`
       });
       return updated;
     });
+
+    // Refresh the Learner Self-Map with the new performance data (never blocks grading)
+    void this.selfMap.rebuild(user, personId);
 
     return this.attemptResult(user, result.id, { firstName, bloomParts });
   }

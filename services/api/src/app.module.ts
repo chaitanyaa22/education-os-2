@@ -15,14 +15,17 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
 import { TimetableModule } from './modules/timetable/timetable.module';
 import { AiUsageModule } from './modules/ai-usage/ai-usage.module';
 import { QuizzesModule } from './modules/quizzes/quizzes.module';
+import { IntelligenceModule } from './modules/intelligence/intelligence.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 import { LlmModule } from './common/llm/llm.module';
+import { SelfMapModule } from './common/self-map/self-map.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     LlmModule,
+    SelfMapModule,
     AuthModule,
     InstitutionModule,
     LessonsModule,
@@ -37,6 +40,7 @@ import { LlmModule } from './common/llm/llm.module';
     TimetableModule,
     AiUsageModule,
     QuizzesModule,
+    IntelligenceModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],

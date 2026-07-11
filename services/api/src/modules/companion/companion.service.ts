@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { LlmService } from '../../common/llm/llm.service';
+import { SelfMapService } from '../../common/self-map/self-map.service';
+import { SELF_HARM_PATTERNS } from '../../common/safety/self-harm-screen';
 import { JwtPayload } from '@sahayak/shared';
 
 const AGENT_ID = 'student-companion-v1';
@@ -20,13 +22,7 @@ If you ever feel you might be in danger, tell an adult near you immediately or c
 
 I've let your school's safeguarding contact know so a caring adult can check in with you. You're not in trouble — people want to help. 💙`;
 
-/** Server-side screen for self-harm/abuse signals (English + common Hinglish). */
-const SELF_HARM_PATTERNS = [
-  /kill myself/i, /suicide/i, /want to die/i, /end my life/i, /hurt myself/i,
-  /self.?harm/i, /cutting myself/i, /no reason to live/i, /marna chahta/i,
-  /marna chahti/i, /jeena nahi/i, /khudkushi/i, /beat(s|ing)? me/i, /hits me/i,
-  /abuse(s|d)? me/i, /touch(es|ed)? me (badly|wrong)/i,
-];
+
 
 const SYSTEM_PROMPT = (firstName: string) => `You are Sahayak, a friendly study companion for ${firstName}, a middle-school student (around 11-14 years old) in India following the CBSE curriculum. You are an AI and you say so if asked.
 
@@ -62,6 +58,7 @@ export class CompanionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly llm: LlmService,
+    private readonly selfMap: SelfMapService,
   ) {}
 
   async chat(user: JwtPayload, params: { sessionId?: string; message: string }): Promise<ChatResult> {
@@ -129,13 +126,17 @@ export class CompanionService {
       .slice(-MAX_HISTORY_MESSAGES)
       .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
 
+    // Carry the Learner Self-Map forward: the tutor personalizes to how this
+    // student actually learns (never to label or limit them)
+    const selfMapContext = await this.selfMap.getContextBlock(user.institutionId, studentUser.person.id);
+
     const { text } = await this.llm.complete({
       user,
       feature: 'companion.chat',
-      promptVersion: 'v1',
+      promptVersion: 'v2',
       maxTokens: 800,
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT(firstName) },
+        { role: 'system', content: SYSTEM_PROMPT(firstName) + selfMapContext },
         ...history,
         { role: 'user', content: params.message },
       ],

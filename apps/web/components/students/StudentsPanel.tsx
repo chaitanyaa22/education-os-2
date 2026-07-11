@@ -33,6 +33,8 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const [inviteResult, setInviteResult] = useState<{ inviteUrl: string | null; parentEmail: string } | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [isInviting, setIsInviting] = useState(false);
+  const [analyzingId, setAnalyzingId] = useState<string | null>(null);
+  const [analyzeResult, setAnalyzeResult] = useState<{ personId: string; message: string } | null>(null);
 
   const loadStudents = useCallback(() => {
     fetch('/api/students', {
@@ -102,6 +104,26 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
       setInviteError(err instanceof Error ? err.message : 'Failed to create invite');
     } finally {
       setIsInviting(false);
+    }
+  };
+
+  const analyze = async (personId: string) => {
+    setAnalyzeResult(null);
+    setAnalyzingId(personId);
+    try {
+      const response = await fetch(`/api/intelligence/analyze/${personId}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${StorageService.getToken()}` },
+      });
+      const data = await response.json();
+      setAnalyzeResult({
+        personId,
+        message: data.message || data.message === '' ? data.message : 'Analysis failed',
+      });
+    } catch {
+      setAnalyzeResult({ personId, message: 'Analysis failed — try again' });
+    } finally {
+      setAnalyzingId(null);
     }
   };
 
@@ -191,6 +213,13 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                 </div>
                 <div className="flex gap-3">
                   <button
+                    onClick={() => analyze(s.id)}
+                    disabled={analyzingId === s.id}
+                    className="text-sm text-purple-600 hover:underline disabled:opacity-50"
+                  >
+                    {analyzingId === s.id ? 'Analyzing…' : '🧠 Analyze'}
+                  </button>
+                  <button
                     onClick={() => {
                       setInvitePersonId(invitePersonId === s.id ? null : s.id);
                       setInviteResult(null);
@@ -208,6 +237,12 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                   </button>
                 </div>
               </div>
+
+              {analyzeResult?.personId === s.id && (
+                <p className="mt-2 text-xs text-purple-700 bg-purple-50 border border-purple-200 rounded-md px-2 py-1.5">
+                  🧠 {analyzeResult.message} Check the Development Signals panel to review.
+                </p>
+              )}
 
               {invitePersonId === s.id && (
                 <div className="mt-3 p-3 bg-gray-50 rounded-lg space-y-2">
