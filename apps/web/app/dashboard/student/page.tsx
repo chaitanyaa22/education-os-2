@@ -7,6 +7,7 @@ import { StorageService } from '@/lib/auth';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { MyTimetable } from '@/components/timetable/MyTimetable';
 import { PracticeTab } from '@/components/quizzes/PracticeTab';
+import { GrowthProfile } from '@/components/insights/GrowthProfile';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -562,7 +563,7 @@ export default function StudentDashboard() {
     { id: 'chat' as const, label: '💬 Chat' },
     { id: 'planner' as const, label: '🗓️ Study Plan' },
     { id: 'reflection' as const, label: '✍️ Reflection' },
-    { id: 'timeline' as const, label: '🌱 My Timeline' },
+    { id: 'timeline' as const, label: '🌱 My Growth' },
   ];
 
   return (
@@ -588,7 +589,14 @@ export default function StudentDashboard() {
         {tab === 'reflection' && (
           <ReflectionTab onSaved={() => setTimelineRefresh((k) => k + 1)} />
         )}
-        {tab === 'timeline' && <TimelineTab refreshKey={timelineRefresh} />}
+        {tab === 'timeline' && (
+          <>
+            <div className="bg-white rounded-lg shadow p-6">
+              <GrowthProfile endpoint="/api/insights/growth/mine" selfView />
+            </div>
+            <TimelineTab refreshKey={timelineRefresh} />
+          </>
+        )}
 
         <MyTimetable />
 

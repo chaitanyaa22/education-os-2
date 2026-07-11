@@ -13,6 +13,7 @@ import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPane
 import { MyTimetable } from '@/components/timetable/MyTimetable';
 import { TeacherQuizzesPanel } from '@/components/quizzes/TeacherQuizzesPanel';
 import { SignalsReviewPanel } from '@/components/signals/SignalsReviewPanel';
+import { ClassInsightsPanel } from '@/components/insights/ClassInsightsPanel';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -103,6 +104,8 @@ export default function TeacherDashboard() {
         )}
 
         <SignalsReviewPanel />
+
+        <ClassInsightsPanel />
 
         <TeacherQuizzesPanel />
 

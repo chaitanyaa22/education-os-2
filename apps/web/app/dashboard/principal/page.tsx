@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
+import { CohortsPanel } from '@/components/insights/CohortsPanel';
 import { StorageService } from '@/lib/auth';
 
 interface Overview {
@@ -182,6 +183,8 @@ export default function PrincipalDashboard() {
                 )}
               </div>
             </div>
+
+            <CohortsPanel />
 
             <AnnouncementsPanel canPost />
 

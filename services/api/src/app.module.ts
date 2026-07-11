@@ -16,6 +16,7 @@ import { TimetableModule } from './modules/timetable/timetable.module';
 import { AiUsageModule } from './modules/ai-usage/ai-usage.module';
 import { QuizzesModule } from './modules/quizzes/quizzes.module';
 import { IntelligenceModule } from './modules/intelligence/intelligence.module';
+import { InsightsModule } from './modules/insights/insights.module';
 import { TenantMiddleware } from './common/tenant/tenant.middleware';
 import { PrismaService } from './common/prisma/prisma.service';
 import { LlmModule } from './common/llm/llm.module';
@@ -41,6 +42,7 @@ import { SelfMapModule } from './common/self-map/self-map.module';
     AiUsageModule,
     QuizzesModule,
     IntelligenceModule,
+    InsightsModule,
   ],
   controllers: [HealthController],
   providers: [PrismaService],

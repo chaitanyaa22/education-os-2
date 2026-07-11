@@ -6,6 +6,8 @@ import { DashboardLayout } from '@/components/auth/DashboardLayout';
 import { EmptyState } from '@/components/auth/EmptyState';
 import { AnnouncementsPanel } from '@/components/announcements/AnnouncementsPanel';
 import { StorageService } from '@/lib/auth';
+import { GrowthProfile } from '@/components/insights/GrowthProfile';
+import { ParentDigestPanel } from '@/components/insights/ParentDigestPanel';
 
 interface GuardedChild {
   relation: string;
@@ -31,6 +33,7 @@ export default function ParentDashboard() {
   const [children, setChildren] = useState<GuardedChild[]>([]);
   const [reports, setReports] = useState<ApprovedReport[]>([]);
   const [openReportId, setOpenReportId] = useState<string | null>(null);
+  const [growthChildId, setGrowthChildId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -57,6 +60,8 @@ export default function ParentDashboard() {
       <div className="space-y-8">
         <AnnouncementsPanel />
 
+        <ParentDigestPanel />
+
         <div className="bg-white rounded-lg shadow p-6">
           <h2 className="text-xl font-semibold mb-4">Your Children</h2>
           {!loaded ? (
@@ -78,6 +83,19 @@ export default function ParentDashboard() {
                     Admission no: {c.person.studentProfile?.admissionNo || '—'} · You:{' '}
                     <span className="capitalize">{c.relation.toLowerCase()}</span>
                   </p>
+                  <button
+                    onClick={() =>
+                      setGrowthChildId(growthChildId === c.person.id ? null : c.person.id)
+                    }
+                    className="mt-2 text-sm text-green-700 hover:underline"
+                  >
+                    {growthChildId === c.person.id ? 'Hide growth' : '🌱 View growth'}
+                  </button>
+                  {growthChildId === c.person.id && (
+                    <div className="mt-3 border-t pt-3">
+                      <GrowthProfile endpoint={`/api/insights/growth/child/${c.person.id}`} />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

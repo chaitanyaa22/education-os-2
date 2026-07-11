@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { StorageService } from '@/lib/auth';
+import { GrowthProfile } from '@/components/insights/GrowthProfile';
 
 interface Student {
   id: string;
@@ -34,6 +35,7 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [isInviting, setIsInviting] = useState(false);
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
+  const [growthPerson, setGrowthPerson] = useState<Student | null>(null);
   const [analyzeResult, setAnalyzeResult] = useState<{ personId: string; message: string } | null>(null);
 
   const loadStudents = useCallback(() => {
@@ -213,6 +215,12 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
                 </div>
                 <div className="flex gap-3">
                   <button
+                    onClick={() => setGrowthPerson(s)}
+                    className="text-sm text-green-700 hover:underline"
+                  >
+                    🌱 Growth
+                  </button>
+                  <button
                     onClick={() => analyze(s.id)}
                     disabled={analyzingId === s.id}
                     className="text-sm text-purple-600 hover:underline disabled:opacity-50"
@@ -330,6 +338,23 @@ export function StudentsPanel({ refreshKey = 0 }: { refreshKey?: number }) {
             </li>
           ))}
         </ul>
+      )}
+      {growthPerson && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b p-5 flex items-center justify-between">
+              <h3 className="font-semibold">
+                🌱 Growth Profile — {growthPerson.firstName} {growthPerson.lastName}
+              </h3>
+              <button onClick={() => setGrowthPerson(null)} className="text-gray-500 text-2xl leading-none">
+                ×
+              </button>
+            </div>
+            <div className="p-5">
+              <GrowthProfile endpoint={`/api/insights/growth/${growthPerson.id}`} />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
