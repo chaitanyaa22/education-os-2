@@ -56,7 +56,7 @@ export default function ParentDashboard() {
   }
 
   return (
-    <DashboardLayout title="Parent Portal">
+    <DashboardLayout title="Parent Portal" subtitle="Follow your child's growth, in their teachers' words.">
       <div className="space-y-8">
         <AnnouncementsPanel />
 

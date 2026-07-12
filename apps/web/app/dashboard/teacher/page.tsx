@@ -30,59 +30,31 @@ export default function TeacherDashboard() {
   }
 
   return (
-    <DashboardLayout title="Teacher Dashboard">
-      <div className="space-y-8">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold mb-4">Welcome, Teacher</h2>
-          <p className="text-gray-600 mb-6">
-            Here you can manage your lessons, assessments, and student observations.
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <DashboardLayout title="Teacher Dashboard" subtitle="Create, observe, and understand every learner in your classes.">
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          {[
+            { emoji: '📝', label: 'Lesson Plan', hint: 'AI-generated', onClick: () => { setGeneratedLesson(null); setLessonModalOpen(true); }, accent: 'var(--dim-academic)' },
+            { emoji: '✏️', label: 'Assessment', hint: 'Test papers', onClick: () => setAssessmentModalOpen(true), accent: 'var(--dim-communication)' },
+            { emoji: '👁️', label: 'Observation', hint: 'To timeline', onClick: () => setObservationModalOpen(true), accent: 'var(--dim-self)' },
+            { emoji: '🤝', label: 'PTM Prep', hint: 'From HDG', onClick: () => setPtmModalOpen(true), accent: 'var(--dim-leadership)' },
+            { emoji: '📨', label: 'Parent Report', hint: 'Draft→share', onClick: () => setReportsModalOpen(true), accent: 'var(--dim-purpose)' },
+          ].map((a) => (
             <button
-              onClick={() => {
-                setGeneratedLesson(null);
-                setLessonModalOpen(true);
-              }}
-              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
+              key={a.label}
+              onClick={a.onClick}
+              className="card card-hover p-4 text-left group"
             >
-              <div className="text-2xl mb-2">📝</div>
-              <p className="font-semibold">New Lesson Plan</p>
-              <p className="text-xs text-gray-500 mt-1">AI-powered generation</p>
+              <span
+                className="grid place-items-center h-11 w-11 rounded-xl text-xl mb-3 transition-transform group-hover:scale-110"
+                style={{ background: `color-mix(in srgb, ${a.accent} 14%, white)` }}
+              >
+                {a.emoji}
+              </span>
+              <p className="font-semibold text-sm">{a.label}</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>{a.hint}</p>
             </button>
-            <button
-              onClick={() => setAssessmentModalOpen(true)}
-              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
-            >
-              <div className="text-2xl mb-2">✏️</div>
-              <p className="font-semibold">New Assessment</p>
-              <p className="text-xs text-gray-500 mt-1">AI-powered test papers</p>
-            </button>
-            <button
-              onClick={() => setObservationModalOpen(true)}
-              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
-            >
-              <div className="text-2xl mb-2">👁️</div>
-              <p className="font-semibold">Add Observation</p>
-              <p className="text-xs text-gray-500 mt-1">Writes to development timeline</p>
-            </button>
-            <button
-              onClick={() => setPtmModalOpen(true)}
-              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
-            >
-              <div className="text-2xl mb-2">🤝</div>
-              <p className="font-semibold">PTM Prep</p>
-              <p className="text-xs text-gray-500 mt-1">Talking points from timeline</p>
-            </button>
-            <button
-              onClick={() => setReportsModalOpen(true)}
-              className="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 text-center transition"
-            >
-              <div className="text-2xl mb-2">📨</div>
-              <p className="font-semibold">Parent Reports</p>
-              <p className="text-xs text-gray-500 mt-1">Draft → approve → share</p>
-            </button>
-          </div>
+          ))}
         </div>
 
         {generatedLesson && (

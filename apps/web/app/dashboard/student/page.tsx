@@ -567,16 +567,22 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <DashboardLayout title="Study Companion">
+    <DashboardLayout title="Study Companion" subtitle="Practice, ask, reflect — and watch your own growth take shape.">
       <div className="max-w-2xl mx-auto space-y-4">
-        <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+        <div
+          className="flex gap-1 p-1 rounded-xl sticky top-[4.5rem] z-30"
+          style={{ background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}
+        >
           {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`flex-1 px-3 py-2 rounded-md text-sm font-medium transition ${
-                tab === t.id ? 'bg-white shadow text-gray-900' : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className="flex-1 px-2 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all"
+              style={
+                tab === t.id
+                  ? { background: 'linear-gradient(135deg, var(--brand-500), var(--brand-700))', color: '#fff', boxShadow: 'var(--shadow-xs)' }
+                  : { color: 'var(--muted)' }
+              }
             >
               {t.label}
             </button>

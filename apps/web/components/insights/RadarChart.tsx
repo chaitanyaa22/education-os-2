@@ -51,10 +51,16 @@ export function RadarChart({ points, size = 300 }: { points: RadarPoint[]; size?
         return <line key={i} x1={cx} y1={cy} x2={c.x} y2={c.y} stroke="#e5e7eb" strokeWidth={1} />;
       })}
       {/* data */}
-      <polygon points={polygon} fill="rgba(37, 99, 235, 0.18)" stroke="#2563eb" strokeWidth={2} strokeLinejoin="round" />
+      <defs>
+        <radialGradient id="radarFill" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stopColor="rgba(91, 94, 240, 0.35)" />
+          <stop offset="100%" stopColor="rgba(74, 68, 224, 0.12)" />
+        </radialGradient>
+      </defs>
+      <polygon points={polygon} fill="url(#radarFill)" stroke="var(--brand-600)" strokeWidth={2.5} strokeLinejoin="round" />
       {points.map((p, i) => {
         const c = coord(i, radius * Math.max(p.value, 0.02));
-        return <circle key={i} cx={c.x} cy={c.y} r={3} fill="#2563eb" />;
+        return <circle key={i} cx={c.x} cy={c.y} r={3.5} fill="var(--brand-600)" stroke="#fff" strokeWidth={1.5} />;
       })}
       {/* labels */}
       {points.map((p, i) => {

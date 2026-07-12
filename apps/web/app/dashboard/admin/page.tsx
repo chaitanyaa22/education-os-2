@@ -81,7 +81,7 @@ export default function AdminDashboard() {
   const countBy = (role: string) => users.filter((u) => u.role === role).length;
 
   return (
-    <DashboardLayout title="Institution Admin">
+    <DashboardLayout title="Institution Admin" subtitle="Manage people, timetables, announcements, and AI usage.">
       <div className="space-y-8">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           {[

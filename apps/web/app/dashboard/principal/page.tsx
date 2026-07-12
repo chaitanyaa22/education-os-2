@@ -33,12 +33,33 @@ interface Overview {
   }[];
 }
 
-function StatCard({ label, value, sub }: { label: string; value: number; sub?: string }) {
+function StatCard({
+  label,
+  value,
+  sub,
+  icon,
+  accent = 'var(--brand-600)',
+}: {
+  label: string;
+  value: number;
+  sub?: string;
+  icon?: string;
+  accent?: string;
+}) {
   return (
-    <div className="bg-white rounded-lg shadow p-6">
-      <p className="text-gray-600 text-sm font-medium">{label}</p>
-      <p className="text-4xl font-bold text-gray-900 mt-2">{value}</p>
-      {sub && <p className="text-xs text-gray-500 mt-1">{sub}</p>}
+    <div className="card card-hover p-5 relative overflow-hidden">
+      <div
+        className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-10"
+        style={{ background: accent }}
+      />
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--muted)' }}>
+          {label}
+        </p>
+        {icon && <span className="text-lg">{icon}</span>}
+      </div>
+      <p className="text-3xl font-bold mt-2 tabular-nums">{value}</p>
+      {sub && <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>{sub}</p>}
     </div>
   );
 }
@@ -68,7 +89,7 @@ export default function PrincipalDashboard() {
   const maxDimension = overview?.dimensions[0]?.count || 1;
 
   return (
-    <DashboardLayout title="Principal Dashboard">
+    <DashboardLayout title="Principal Dashboard" subtitle="A living picture of how your school is developing — beyond marks.">
       <div className="space-y-8">
         {error && (
           <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">{error}</div>
@@ -79,17 +100,21 @@ export default function PrincipalDashboard() {
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <StatCard label="Students" value={overview.counts.students} />
-              <StatCard label="Teachers" value={overview.counts.teachers} />
+              <StatCard label="Students" value={overview.counts.students} icon="🎒" accent="var(--dim-academic)" />
+              <StatCard label="Teachers" value={overview.counts.teachers} icon="📚" accent="var(--dim-communication)" />
               <StatCard
                 label="Observations"
                 value={overview.counts.observations}
                 sub={`${overview.counts.observationsLast7Days} in the last 7 days`}
+                icon="👁️"
+                accent="var(--dim-self)"
               />
               <StatCard
                 label="Reports shared"
                 value={overview.counts.approvedReports}
                 sub={`${overview.counts.draftReports} drafts pending`}
+                icon="📨"
+                accent="var(--dim-leadership)"
               />
             </div>
 

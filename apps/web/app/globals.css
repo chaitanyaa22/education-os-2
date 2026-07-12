@@ -1,26 +1,278 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+/* ============================================================
+   Sahayak Design System — tokens, base, primitives, motion
+   ============================================================ */
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* --- surfaces & text (warm neutral, not stark white) --- */
+  --background: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #fbfbfd;
+  --foreground: #1a1c23;
+  --muted: #6b7280;
+  --muted-2: #9aa1ac;
+  --border: #e7e9ee;
+  --border-strong: #d3d7de;
+
+  /* --- brand: deep indigo --- */
+  --brand-50: #eef1ff;
+  --brand-100: #e0e5ff;
+  --brand-200: #c4ccff;
+  --brand-300: #9ea9ff;
+  --brand-400: #7a83fb;
+  --brand-500: #5b5ef0;
+  --brand-600: #4a44e0;
+  --brand-700: #3d34c4;
+  --brand-800: #332d9e;
+  --brand-900: #2c2a7d;
+
+  /* --- accent: warm saffron/amber --- */
+  --accent-400: #fbbf24;
+  --accent-500: #f59e0b;
+  --accent-600: #d97706;
+
+  /* --- semantic --- */
+  --success: #10b981;
+  --success-bg: #ecfdf5;
+  --success-fg: #047857;
+  --warn: #f59e0b;
+  --warn-bg: #fffbeb;
+  --warn-fg: #b45309;
+  --danger: #ef4444;
+  --danger-bg: #fef2f2;
+  --danger-fg: #b91c1c;
+
+  /* --- the 8 development dimensions (one shared palette) --- */
+  --dim-academic: #4a44e0;
+  --dim-communication: #0ea5e9;
+  --dim-critical: #8b5cf6;
+  --dim-creativity: #ec4899;
+  --dim-leadership: #f59e0b;
+  --dim-self: #10b981;
+  --dim-digital: #06b6d4;
+  --dim-purpose: #f43f5e;
+
+  /* --- radii --- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-full: 9999px;
+
+  /* --- layered soft shadows --- */
+  --shadow-xs: 0 1px 2px rgba(20, 22, 40, 0.04);
+  --shadow-sm: 0 1px 3px rgba(20, 22, 40, 0.06), 0 1px 2px rgba(20, 22, 40, 0.04);
+  --shadow-md: 0 4px 12px -2px rgba(20, 22, 40, 0.08), 0 2px 6px -2px rgba(20, 22, 40, 0.05);
+  --shadow-lg: 0 12px 32px -8px rgba(20, 22, 40, 0.14), 0 6px 14px -6px rgba(20, 22, 40, 0.08);
+  --shadow-brand: 0 8px 24px -6px rgba(74, 68, 224, 0.35);
 }
 
+/* Register tokens as Tailwind utilities (bg-brand-600, text-muted, etc.) */
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ---------------- base ---------------- */
+* {
+  border-color: var(--border);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.015em;
+}
+
+::selection {
+  background: var(--brand-200);
+  color: var(--brand-900);
+}
+
+/* refined focus ring */
+:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* slim, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid var(--background);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-2);
+}
+
+/* ---------------- reusable component classes ----------------
+   Existing markup can adopt these incrementally; new markup uses them.  */
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-sm);
+  }
+  .card-hover {
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  }
+  .card-hover:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    border-radius: var(--r-md);
+    padding: 0.5rem 1rem;
+    transition: all 0.16s ease;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--brand-500), var(--brand-700));
+    color: #fff;
+    box-shadow: var(--shadow-xs);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: var(--shadow-brand);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--brand-50);
+    color: var(--brand-700);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--r-full);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .input {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    font-size: 0.875rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--brand-400);
+    box-shadow: 0 0 0 3px var(--brand-100);
+  }
+
+  /* skeleton shimmer */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: #eceef2;
+    border-radius: var(--r-md);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+
+  /* animated brand mesh for heroes/banners */
+  .mesh {
+    background:
+      radial-gradient(circle at 12% 20%, rgba(122, 131, 251, 0.5), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.35), transparent 40%),
+      radial-gradient(circle at 70% 88%, rgba(16, 185, 129, 0.32), transparent 42%),
+      linear-gradient(135deg, var(--brand-700), var(--brand-900));
+  }
+}
+
+/* ---------------- motion ---------------- */
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-in {
+  animation: fade-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-scale-in {
+  animation: scale-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

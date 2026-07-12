@@ -54,7 +54,7 @@ export function LoginForm({ onSuccess, onError }: LoginFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
           Email
         </label>
         <input
@@ -62,14 +62,14 @@ export function LoginForm({ onSuccess, onError }: LoginFormProps) {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="input mt-1"
           disabled={isLoading}
         />
         {fieldErrors.email && <p className="mt-1 text-sm text-red-500">{fieldErrors.email}</p>}
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: "var(--foreground)" }}>
           Password
         </label>
         <input
@@ -77,7 +77,7 @@ export function LoginForm({ onSuccess, onError }: LoginFormProps) {
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="input mt-1"
           disabled={isLoading}
         />
         {fieldErrors.password && <p className="mt-1 text-sm text-red-500">{fieldErrors.password}</p>}
@@ -88,16 +88,16 @@ export function LoginForm({ onSuccess, onError }: LoginFormProps) {
       <button
         type="submit"
         disabled={isLoading}
-        className="w-full px-4 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+        className="btn btn-primary w-full !py-2.5"
       >
         {isLoading ? 'Logging in...' : 'Log In'}
       </button>
 
       <div className="flex items-center justify-between text-sm">
-        <a href="/auth/reset-password" className="text-blue-600 hover:underline">
+        <a href="/auth/reset-password" className="font-medium hover:underline" style={{ color: "var(--brand-600)" }}>
           Forgot password?
         </a>
-        <a href="/auth/signup" className="text-blue-600 hover:underline">
+        <a href="/auth/signup" className="font-medium hover:underline" style={{ color: "var(--brand-600)" }}>
           Create institution
         </a>
       </div>
